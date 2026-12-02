@@ -205,3 +205,9 @@ handler: workflow sync URL-encodes repo paths (filenames with spaces broke the w
 MiniMax H3-Image stills: T2I + Edit workflows exposed via ForgeHub (QwenVL_Unified enhancer presets "MiniMax › H3-Image T2I/Edit")
 manifest + pod provisioning: minimax_h3_image_pruned_int8_convrot DiT + minimax_h3_image_vae_fp16 VAE (Comfy-Org/MiniMax-H3-Image)
 handler: job.prompt now reaches PrimitiveStringMultiline nodes (H3-Image graphs feed QwenVL through it)
+
+## v1.1.12
+
+manifest: fix QwenVL GGUF repo name (DavidAU/...-Uncensored-... — populate failed on every boot)
+manifest: fix RIFE TRT engine URL (missing _sim_fp16_large_ segment → 404) + add rife425 ONNX source so the node's stale-engine auto-rebuild can run
+handler: _media_bytes tolerates smart quotes/whitespace in media payloads (UnicodeEncodeError 'ascii' crash)

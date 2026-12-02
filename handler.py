@@ -179,8 +179,11 @@ async def _ensure_comfy():
 
 
 def _media_bytes(value):
-    if isinstance(value, str) and value.startswith("http"):
-        return urllib.request.urlopen(value, timeout=120).read()
+    if isinstance(value, str):
+        value = value.strip().strip("\"“”'")
+        if value.startswith("http"):
+            return urllib.request.urlopen(value, timeout=120).read()
+        return base64.b64decode(value.encode("ascii", "ignore"))
     return base64.b64decode(value)
 
 
