@@ -211,3 +211,7 @@ handler: job.prompt now reaches PrimitiveStringMultiline nodes (H3-Image graphs 
 manifest: fix QwenVL GGUF repo name (DavidAU/...-Uncensored-... — populate failed on every boot)
 manifest: fix RIFE TRT engine URL (missing _sim_fp16_large_ segment → 404) + add rife425 ONNX source so the node's stale-engine auto-rebuild can run
 handler: _media_bytes tolerates smart quotes/whitespace in media payloads (UnicodeEncodeError 'ascii' crash)
+
+## v1.1.13
+
+entrypoint: drop the hardcoded sam_vit_b byte-size check (repair for a historical corrupt download — all volumes already repaired; hardcoded sizes drift and can force pointless re-downloads)
