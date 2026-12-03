@@ -353,7 +353,10 @@ def _patch(prompt, job):
     # The Director graphs carry their own two unets; the config preset's unet
     # needle would rewrite both to one model — keep the preset's sampler/LoRA
     # parts but blind the needle.
-    cfg = MINIMAX_CONFIGS.get(job.get("config")) or MINIMAX_CONFIGS.get(CONFIG_ALIASES.get(job.get("config")))
+    # Meta selects may send pretty-tagged values ("[TurboFusion R2VA] - turbofusion_r2va")
+    # — strip the display tag before the lookup; plain keys still resolve directly.
+    req = re.sub(r"^\[[^\]]*\]\s*-\s*", "", str(job.get("config") or "")) or None
+    cfg = req and (MINIMAX_CONFIGS.get(req) or MINIMAX_CONFIGS.get(CONFIG_ALIASES.get(req)))
     if director_nodes and cfg:
         cfg = {**cfg, "unet": None}
     base = re.sub(r"[^\w.-]+", "-", str(job.get("job_name") or f"job_{uuid.uuid4().hex[:8]}")).strip("-")
