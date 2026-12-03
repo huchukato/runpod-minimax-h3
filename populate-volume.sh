@@ -28,6 +28,23 @@ fi
 exec 9>"$VOL_ROOT/.populate.lock"
 flock 9
 
+# ── Deprecated-model GC: remove files listed in models-deprecated.txt ──
+# Runs BEFORE populate so a full volume self-heals: free the old models'
+# space first, then download the replacements. Explicit allowlist only
+# (never touches user files); runs inside the flock.
+DEPRECATED="${DEPRECATED:-$SCRIPT_DIR/models-deprecated.txt}"
+if [ -f "$DEPRECATED" ]; then
+    while IFS=$'\t' read -r sub name; do
+        case "$sub" in ''|\#*) continue;; esac
+        dest="$M/$sub/$name"
+        if [ -f "$dest" ]; then
+            sz=$(du -h "$dest" | awk '{print $1}')
+            rm -f "$dest"
+            echo "populate: gc removed deprecated $sub/$name (freed $sz)"
+        fi
+    done < "$DEPRECATED"
+fi
+
 echo "populate: free space on $VOL_ROOT: $(df -h "$VOL_ROOT" | awk 'NR==2{print $4" of "$2}')"
 total=$(grep -vc '^\s*\(#\|$\)' "$MANIFEST")
 done_n=0
@@ -50,7 +67,7 @@ while IFS=$'\t' read -r sub name url; do
         repo_id=$(echo "$url" | awk -F/ '{print $4"/"$5}')
         repo_path=$(echo "$url" | sed -E 's#https?://[^/]+/[^/]+/[^/]+/resolve/[^/]+/(.+)#\1#')
         tmp_dir="$M/$sub/.tmp_hf_$name"
-        rm -rf "$tmp_dir"; mkdir -p "$tmp_dir"
+        mkdir -p "$tmp_dir"   # kept on failure — hf resumes the partial next pass
         export HF_HUB_ENABLE_HF_TRANSFER=1 HF_HUB_DISABLE_XET=1
         if hf download "$repo_id" "$repo_path" --local-dir "$tmp_dir" && [ -f "$tmp_dir/$repo_path" ]; then
             mv -f "$tmp_dir/$repo_path" "$dest"; ok=1
@@ -67,20 +84,5 @@ while IFS=$'\t' read -r sub name url; do
         fi
     fi
 done < "$MANIFEST"
-
-# ── Deprecated-model GC: remove files listed in models-deprecated.txt ──
-# Explicit allowlist only (never touches user files); runs inside the flock.
-DEPRECATED="${DEPRECATED:-$SCRIPT_DIR/models-deprecated.txt}"
-if [ -f "$DEPRECATED" ]; then
-    while IFS=$'\t' read -r sub name; do
-        case "$sub" in ''|\#*) continue;; esac
-        dest="$M/$sub/$name"
-        if [ -f "$dest" ]; then
-            sz=$(du -h "$dest" | awk '{print $1}')
-            rm -f "$dest"
-            echo "populate: gc removed deprecated $sub/$name (freed $sz)"
-        fi
-    done < "$DEPRECATED"
-fi
 
 echo "populate: done — $M"

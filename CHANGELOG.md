@@ -221,3 +221,8 @@ entrypoint: drop the hardcoded sam_vit_b byte-size check (repair for a historica
 manifest: swap video DiTs to the OliviaRossi TriPRISM merges — `Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot` (R2VA) and `..._TriPRISM_dmad_pdmd_realism_int8_convrot` (FL2VA); distillation + Realism baked, no external turbo LoRAs
 handler: config presets renamed — `turbofusion_r2va` (ex prism_r2va_turbo) and `triprism_fl2va` (ex hybrid_fl2va_r2va_turbo); legacy names kept as aliases so stale synced workflows keep working; unet needles updated to the new filenames; config lookup strips the "[Tag] - " display prefix (ForgeHub metas send pretty-tagged preset values)
 populate: deprecated-model GC — files listed in models-deprecated.txt are removed from the volume after populate (explicit allowlist, runs inside the flock); existing volumes self-clean the old PRISM/Hybrid DiTs (~40 GB) on next cold boot
+
+## v1.1.15
+
+populate: deprecated-model GC now runs BEFORE the populate pass — a full volume self-heals (frees the old models' space, then downloads the replacements); previously the GC ran after populate, so a volume too small for old+new models could never complete the swap (Disk quota exceeded loop)
+populate: hf partial downloads are kept on failure and resumed on the next pass instead of being wiped (no more 21GB re-downloads from zero)
