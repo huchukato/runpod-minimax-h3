@@ -219,9 +219,5 @@ entrypoint: drop the hardcoded sam_vit_b byte-size check (repair for a historica
 ## v1.1.14
 
 manifest: swap video DiTs to the OliviaRossi TriPRISM merges — `Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot` (R2VA) and `..._TriPRISM_dmad_pdmd_realism_int8_convrot` (FL2VA); distillation + Realism baked, no external turbo LoRAs
-handler: config presets renamed — `turbofusion_r2va` (ex prism_r2va_turbo) and `triprism_fl2va` (ex hybrid_fl2va_r2va_turbo); legacy names kept as aliases so stale synced workflows keep working; unet needles updated to the new filenames
+handler: config presets renamed — `turbofusion_r2va` (ex prism_r2va_turbo) and `triprism_fl2va` (ex hybrid_fl2va_r2va_turbo); legacy names kept as aliases so stale synced workflows keep working; unet needles updated to the new filenames; config lookup strips the "[Tag] - " display prefix (ForgeHub metas send pretty-tagged preset values)
 populate: deprecated-model GC — files listed in models-deprecated.txt are removed from the volume after populate (explicit allowlist, runs inside the flock); existing volumes self-clean the old PRISM/Hybrid DiTs (~40 GB) on next cold boot
-
-## v1.1.15
-
-handler: config lookup strips the "[Tag] - " display prefix — ForgeHub metas now send pretty-tagged preset values ([TurboFusion R2VA] / [TriPrism FL2VA]); plain keys and legacy aliases still resolve
