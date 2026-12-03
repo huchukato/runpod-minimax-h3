@@ -68,4 +68,19 @@ while IFS=$'\t' read -r sub name url; do
     fi
 done < "$MANIFEST"
 
+# ── Deprecated-model GC: remove files listed in models-deprecated.txt ──
+# Explicit allowlist only (never touches user files); runs inside the flock.
+DEPRECATED="${DEPRECATED:-$SCRIPT_DIR/models-deprecated.txt}"
+if [ -f "$DEPRECATED" ]; then
+    while IFS=$'\t' read -r sub name; do
+        case "$sub" in ''|\#*) continue;; esac
+        dest="$M/$sub/$name"
+        if [ -f "$dest" ]; then
+            sz=$(du -h "$dest" | awk '{print $1}')
+            rm -f "$dest"
+            echo "populate: gc removed deprecated $sub/$name (freed $sz)"
+        fi
+    done < "$DEPRECATED"
+fi
+
 echo "populate: done — $M"

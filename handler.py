@@ -8,7 +8,7 @@ Job input:
   {
     "workflow": "MiniMaxH3-Turbo-R2VA-GGUF.json",   # synced from ForgeHub at boot
     "prompt":   "...",                             # enhancer/directive text
-    "config":   "prism_r2va_turbo|10eros_fl2va_turbo|hybrid_fl2va_r2va_turbo",
+    "config":   "turbofusion_r2va|10eros_fl2va_turbo|triprism_fl2va",
     "camera_tag": "[ORBIT]",                       # optional
     "seconds":  6,                                 # optional duration override
     "images":   ["https://... or base64"],         # optional, fills LoadImage nodes in id order
@@ -62,12 +62,19 @@ PREP_TIMEOUT_S = int(os.environ.get("COMFY_PREP_TIMEOUT_S", "900"))
 
 # Config → unet filename needle + sampler values (mirrors chat_service.py _MINIMAX_CONFIGS)
 MINIMAX_CONFIGS = {
-    # PRISM (Singularity x 10Eros merge): 8 steps sharp, euler/beta, shift 12/3
-    "prism_r2va_turbo":   {"unet": "PRISM_DMAD", "steps": 8, "sampler": "euler", "scheduler": "beta",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
+    # TriPRISM TurboFusion (Sulphur-3 x 10Eros x Singularity V2, LightX2V + Realism baked): 8 steps, euler/beta, shift 12/3
+    "turbofusion_r2va":   {"unet": "TurboFusion", "steps": 8, "sampler": "euler", "scheduler": "beta",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
     # 10Eros beta7 fix1: FL2VA base, 8-step turbo integrated, euler/simple, shift 12/3
     "10eros_fl2va_turbo": {"unet": "beta7_fix1",  "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
-    # Hybrid DMAD-PDMD: FL2VA backbone + Ref2VA guidance, 4-8 steps, CFG 1.0-1.5
-    "hybrid_fl2va_r2va_turbo":  {"unet": "Hybrid-DMAD", "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
+    # TriPRISM dmad_pdmd (DMAD+PDMD + Realism baked): FL2VA backbone, 8 steps, euler/simple, shift 12/3
+    "triprism_fl2va":     {"unet": "dmad_pdmd",   "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
+}
+
+# Legacy preset names (pre-TriPRISM models) — aliases so clients still sending
+# stale synced workflows keep working after the model swap.
+CONFIG_ALIASES = {
+    "prism_r2va_turbo": "turbofusion_r2va",
+    "hybrid_fl2va_r2va_turbo": "triprism_fl2va",
 }
 
 
@@ -346,7 +353,7 @@ def _patch(prompt, job):
     # The Director graphs carry their own two unets; the config preset's unet
     # needle would rewrite both to one model — keep the preset's sampler/LoRA
     # parts but blind the needle.
-    cfg = MINIMAX_CONFIGS.get(job.get("config"))
+    cfg = MINIMAX_CONFIGS.get(job.get("config")) or MINIMAX_CONFIGS.get(CONFIG_ALIASES.get(job.get("config")))
     if director_nodes and cfg:
         cfg = {**cfg, "unet": None}
     base = re.sub(r"[^\w.-]+", "-", str(job.get("job_name") or f"job_{uuid.uuid4().hex[:8]}")).strip("-")

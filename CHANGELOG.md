@@ -215,3 +215,9 @@ handler: _media_bytes tolerates smart quotes/whitespace in media payloads (Unico
 ## v1.1.13
 
 entrypoint: drop the hardcoded sam_vit_b byte-size check (repair for a historical corrupt download — all volumes already repaired; hardcoded sizes drift and can force pointless re-downloads)
+
+## v1.1.14
+
+manifest: swap video DiTs to the OliviaRossi TriPRISM merges — `Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot` (R2VA) and `..._TriPRISM_dmad_pdmd_realism_int8_convrot` (FL2VA); distillation + Realism baked, no external turbo LoRAs
+handler: config presets renamed — `turbofusion_r2va` (ex prism_r2va_turbo) and `triprism_fl2va` (ex hybrid_fl2va_r2va_turbo); legacy names kept as aliases so stale synced workflows keep working; unet needles updated to the new filenames
+populate: deprecated-model GC — files listed in models-deprecated.txt are removed from the volume after populate (explicit allowlist, runs inside the flock); existing volumes self-clean the old PRISM/Hybrid DiTs (~40 GB) on next cold boot
