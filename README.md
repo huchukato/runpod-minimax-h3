@@ -38,7 +38,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - DiTs: `Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot` (R2VA/ref2va, LightX2V + Realism baked) + `Sulphur3_10ErosMax_SingularityV2_TriPRISM_dmad_pdmd_realism_int8_convrot` (FL2VA backbone, DMAD+PDMD + Realism baked) — 8-step distilled, no external turbo LoRAs
 - H3-Image: `minimax_h3_image_pruned_int8_convrot` DiT + `minimax_h3_image_vae_fp16` VAE (`Comfy-Org/MiniMax-H3-Image`)
 - Text encoder: `qwen3vl_32b_heretic_minimax_h3_nvfp4` (Momoking)
-- Style LoRAs: `h3-realism-people` (fal), `h3_character_swap` (akatz), `mmh3-cinematic-lora-v2`
+- Style LoRAs: `h3_character_swap` (akatz), `mmh3-cinematic-lora-v2`
 - VAEs: video fp16 + audio fp32, `taeh3` preview · Face detailer: `face_yolov8m` + `sam_vit_b`
 - Enhancer LLM: Qwen3.5-9B Defiant-Fable NEO-MAX Q6_K GGUF + mmproj (also drives the Director's auto-Analyze/Enhance)
 
@@ -61,7 +61,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 ```
 
 - **Director Native**: `prompt` = one idea per line (each = a segment, `seconds` split evenly); `global_prompt` = style prose; `subject_description` optional (auto-Analyze when empty); `enhance` = per-segment QwenVL autoprompting (default true)
-- Classic: `config` presets — `turbofusion_r2va` (R2VA/Singularity/Director-Native) or `triprism_fl2va` (T2VA/I2VA/FL2VA) — swap DiT/sampler/shift (legacy names `prism_r2va_turbo` / `hybrid_fl2va_r2va_turbo` still accepted); `lora` = style LoRA on Singularity/Director-Native (`none`/`realism`/`char_swap`/`cinematic`), `lora_strength` = its strength (0–2, default 1.0)
+- Classic: `config` presets — `turbofusion_r2va` (R2VA/Singularity/Director-Native) or `triprism_fl2va` (T2VA/I2VA/FL2VA) — swap DiT/sampler/shift (legacy names `prism_r2va_turbo` / `hybrid_fl2va_r2va_turbo` still accepted); `lora` = style LoRA on Singularity/Director-Native (`none`/`char_swap`/`cinematic`; legacy `realism` → none), `lora_strength` = its strength (0–2, default 1.0)
 - `video_size` — `auto` (follows the image/stills) or an explicit MMH3 native preset (`1344x768 (16:9)`, `1184x864 (4:3)`, …)
 - **H3-Image** (`MiniMaxH3-Image-Txt2Img.json` / `MiniMaxH3-Image-Edit.json`): `image_size` picks a native still resolution (`2048x2048`, `3840x2176`, `5472x3072`, …); Edit takes `images` as source; `enhance`/`vl_preset` drive the QwenVL caption expansion; output is a single image
 - **RelayVSR** (`RelayVSR-x2.json`): `video` = input clip (required); output is exactly 2x, frames/audio pass through — no prompt needed

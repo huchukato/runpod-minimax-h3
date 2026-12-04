@@ -446,16 +446,17 @@ def _patch(prompt, job):
                 inp["value"] = sec
         if "lora_name" in inp:
             cur_lora = str(inp.get("lora_name", "")).lower()
-            if "realism" in cur_lora or "character_swap" in cur_lora:
+            if any(k in cur_lora for k in ("realism", "character_swap", "cinematic")):
                 # Style LoRA slot (Singularity recipe): job.lora =
-                # none | realism | char_swap. Disabled/missing → drop the
+                # none | char_swap | cinematic. Disabled/missing → drop the
                 # node entirely below (ComfyUI validates lora_name even at
                 # strength 0), so mark it for removal.
                 sel = job.get("lora") or "none"
+                if sel == "realism":
+                    sel = "none"
                 drop_lora = nid
                 if sel != "none":
-                    needle = {"realism": "realism", "char_swap": "character_swap",
-                              "cinematic": "cinematic"}.get(sel, sel)
+                    needle = {"char_swap": "character_swap", "cinematic": "cinematic"}.get(sel, sel)
                     found = _find_file("loras", needle)
                     if not found:
                         raise RuntimeError(f"Style LoRA '{sel}' not found on the volume")
