@@ -2,5 +2,5 @@
 # (GC pass after populate). Format (tab-separated): <models subdir>	<filename>
 # List here every file dropped from models-manifest.txt so existing volumes
 # self-clean on the next cold boot instead of orphaning tens of GB.
-diffusion_models	PRISM_DMAD_PDMD_int8.safetensors
+diffusion_models	Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot.safetensors
 diffusion_models	Minimax-H3-Hybrid-DMAD-PDMD_int8.safetensors
