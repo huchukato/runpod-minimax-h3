@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.18
+
+Fix deprecated-model GC never running on deployed workers: `models-deprecated.txt` was not copied into the image, so the allowlist GC silently skipped every boot. populate now also warns when the list is missing and removes orphan `.tmp`/`.tmp_hf_*` partials whose target file left the manifest — the stale files that filled the 250GB shared volume get freed on the next cold boot.
+
+
 ## v1.0.0
 
 Lazy ComfyUI boot + restrict Hub test to CUDA 13.x hosts
