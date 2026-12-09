@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.19
+
+LoRA management + injection: ships the ComfyUI-HuggingFace node in custom_nodes and handler ops to manage the volume's loras dir — `lora_list`/`lora_delete` hit `/runpod-volume/models/loras` directly (no ComfyUI cold start), `lora_repo`/`lora_download` go through the node's API (HF repo browse + download onto the volume). Jobs can now also pass `loras: [{name, weight}]` — the handler injects a LoraLoader/LoraLoaderModelOnly chain after the model loaders and rewires consumers, so any workflow gains optional LoRA support without baking loader nodes into the graph.
+
+Also fixes the 404 on the 2xLexicaRRDBNet TensorRT upscaler: the manifest URL was missing the `2x3x512x512` shape segment, so populate always failed on it (issue #1). The DavidAU GGUF failures reported in the same issue resolved themselves upstream — the repo was briefly unavailable and now resolves fine.
+
 ## v1.1.18
 
 Fix deprecated-model GC never running on deployed workers: `models-deprecated.txt` was not copied into the image, so the allowlist GC silently skipped every boot. populate now also warns when the list is missing and removes orphan `.tmp`/`.tmp_hf_*` partials whose target file left the manifest — the stale files that filled the 250GB shared volume get freed on the next cold boot.
@@ -115,7 +121,7 @@ handler: boot-sync workflows from ForgeHub + fix %date%/urlencode output lookup
 Dockerfile: drop baked wildcard wget — wildcards ship via TagForge boot-sync from Garage
 
 
-## v1.0.20
+## v1.1.20
 
 baked fallback: the two Director API workflows (with the TensorRT post chain) — the boot-sync covers v1.0.20, these land in the next image build
 rife=false toggle: don't divide a linked fps — the Director's CreateVideo takes frame_rate as a link already carrying the pre-RIFE rate

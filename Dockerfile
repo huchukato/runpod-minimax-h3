@@ -30,7 +30,8 @@ RUN dl() { \
     dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
     dl kijai ComfyUI-KJNodes main ComfyUI-KJNodes && \
     dl ltdrdata ComfyUI-Impact-Pack Main ComfyUI-Impact-Pack && \
-    dl ltdrdata ComfyUI-Impact-Subpack main ComfyUI-Impact-Subpack
+    dl ltdrdata ComfyUI-Impact-Subpack main ComfyUI-Impact-Subpack && \
+    dl huchukato ComfyUI-HuggingFace main ComfyUI-HuggingFace
 
 
 # ──────────────────────────────────────────────────────────────────────────────
