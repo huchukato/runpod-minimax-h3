@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.20
+
+Diffusion-model picker + idempotent deletes. New volume ops `dm_list`/`dm_delete`/`dm_download` on `models/diffusion_models` (+ `unet` fallback, deduped by name) — same pattern as the lora/ckpt ops, `dm_list`/`dm_delete` run without ComfyUI, `dm_download` goes through the HF node. Jobs can pass `diffusion_model` to swap the base model: every `unet_name` input in the graph is rewritten AFTER the config preset and node params, so the pick always wins (covers Director's dual-unet graphs too). Also makes `lora_delete` idempotent — deleting an already-absent file returns `already_gone: true` instead of erroring, so stale lists and retries don't 502.
+
 ## v1.1.19
 
 LoRA management + injection: ships the ComfyUI-HuggingFace node in custom_nodes and handler ops to manage the volume's loras dir — `lora_list`/`lora_delete` hit `/runpod-volume/models/loras` directly (no ComfyUI cold start), `lora_repo`/`lora_download` go through the node's API (HF repo browse + download onto the volume). Jobs can now also pass `loras: [{name, weight}]` — the handler injects a LoraLoader/LoraLoaderModelOnly chain after the model loaders and rewires consumers, so any workflow gains optional LoRA support without baking loader nodes into the graph.

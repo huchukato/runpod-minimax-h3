@@ -885,8 +885,10 @@ def _lora_list():
 def _lora_delete(inputs):
     name = os.path.basename(str(inputs.get("name") or ""))
     target = os.path.join(LORAS_DIR, name)
-    if not name or not os.path.isfile(target):
-        raise RuntimeError(f"not a lora file: {name!r}")
+    if not name:
+        raise RuntimeError("missing lora name")
+    if not os.path.isfile(target):
+        return {"deleted": name, "already_gone": True}
     os.remove(target)
     return {"deleted": name}
 
@@ -923,6 +925,74 @@ def _lora_download(inputs):
                 return {"status": "completed", "id": dl_id}
             raise RuntimeError(f"download {it.get('status')}: {it.get('error')}")
     raise RuntimeError("download timed out")
+
+
+# ── Diffusion-model management ops (bypass the ComfyUI queue) ────────────────
+# The loader nodes resolve names across both dirs — list dedupes on name.
+DM_DIRS = ("/runpod-volume/models/diffusion_models", "/runpod-volume/models/unet")
+DM_SAVE_DIR = "/runpod-volume/models/diffusion_models"
+
+
+def _dm_list():
+    out, seen = [], set()
+    for d in DM_DIRS:
+        if os.path.isdir(d):
+            for name in sorted(os.listdir(d)):
+                p = os.path.join(d, name)
+                if os.path.isfile(p) and name not in seen:
+                    seen.add(name)
+                    st = os.stat(p)
+                    out.append({"name": name, "size": st.st_size, "mtime": int(st.st_mtime)})
+    return out
+
+
+def _dm_delete(inputs):
+    name = os.path.basename(str(inputs.get("name") or ""))
+    if not name:
+        raise RuntimeError("missing diffusion model name")
+    for d in DM_DIRS:
+        target = os.path.join(d, name)
+        if os.path.isfile(target):
+            os.remove(target)
+            return {"deleted": name}
+    return {"deleted": name, "already_gone": True}
+
+
+def _dm_download(inputs):
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        raise RuntimeError("dm_download: missing 'url'")
+    payload = {"model_url_or_id": url, "model_type": "diffusion_models",
+               "save_root": DM_SAVE_DIR, "num_connections": 8}
+    if inputs.get("filename"):
+        payload["custom_filename"] = inputs["filename"]
+    res = json.loads(_http("/api/huggingface/download", payload, timeout=60))
+    dl_id = res.get("download_id")
+    if not dl_id:
+        raise RuntimeError(f"download rejected: {res}")
+    deadline = time.time() + float(inputs.get("timeout", 480))
+    while time.time() < deadline:
+        time.sleep(3)
+        st = json.loads(_http("/api/huggingface/status", timeout=30))
+        for it in st.get("history", []):
+            if it.get("id") != dl_id:
+                continue
+            if it.get("status") == "completed":
+                return {"status": "completed", "id": dl_id}
+            raise RuntimeError(f"download {it.get('status')}: {it.get('error')}")
+    raise RuntimeError("download timed out")
+
+
+def _swap_diffusion_model(prompt, dm):
+    # inputs.diffusion_model = unet filename on the volume → rewrite every
+    # unet_name (generators AND Director's dual-unet graphs share the input).
+    if not dm:
+        return prompt
+    for n in prompt.values():
+        inp = n.get("inputs")
+        if isinstance(inp, dict) and "unet_name" in inp:
+            inp["unet_name"] = dm
+    return prompt
 
 
 # ── LoRA chain injection ──────────────────────────────────────────────────────
@@ -1043,6 +1113,13 @@ async def handler(job):
     if op == "lora_download":
         await _ensure_comfy()
         return await asyncio.to_thread(_lora_download, inputs)
+    if op == "dm_list":
+        return {"diffusion_models": _dm_list()}
+    if op == "dm_delete":
+        return _dm_delete(inputs)
+    if op == "dm_download":
+        await _ensure_comfy()
+        return await asyncio.to_thread(_dm_download, inputs)
     # Any real workload needs ComfyUI — wait for the background boot first.
     await _ensure_comfy()
     _prune_volume_outputs()
@@ -1056,6 +1133,8 @@ async def handler(job):
         wf = _load_workflow(inputs.get("workflow") or "")
         prompt = await asyncio.to_thread(_patch, wf, inputs)
     prompt = _apply_node_params(prompt, inputs.get("params"))
+    # Panel pick wins over the config preset's unet needle AND any raw param.
+    prompt = _swap_diffusion_model(prompt, inputs.get("diffusion_model"))
     prompt = _inject_loras(prompt, inputs.get("loras"))
     print(f"[handler] queuing prompt ({len(prompt)} nodes)", flush=True)
     started = time.time()
