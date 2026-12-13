@@ -1,4 +1,4 @@
-![MiniMax H3 — one model to rule them all](https://raw.githubusercontent.com/huchukato/runpod-minimax-h3/main/media/banner-2026.png)
+![MiniMax H3 — one model to rule them all](https://raw.githubusercontent.com/huchukato/runpod-minimax-h3/main/media/banner.jpg)
 
 # MiniMax H3 Turbo — ComfyUI Serverless Worker
 
