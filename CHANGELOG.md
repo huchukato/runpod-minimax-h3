@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.2
+
+`prism_dmad_fl2va_r2va` moves to `euler`/`beta57`: beta57 won or tied every round-2 scene on the MMH3 checkpoints and PRISM_DMAD is a DMAD/PDMD distill like the TriPRISM merges, so the lift should transfer (unverified on this specific checkpoint — but beta never beat it anywhere). Sampler stays `euler`: the lcm requirement was a TriPRISM audio quirk, PRISM_DMAD's generated audio is strongest in the distill group as-is.
+
+## v1.2.1
+
+Presets move to `beta57` end-to-end: `triprism_dmad_fl2va_r2va` and `triprism_fl2va` go `lcm`/`beta57` (the recommended combo for the TriPRISM distilled merges — lcm is required for coherent generated audio on those checkpoints), `prism_dmad_fl2va_r2va` goes `euler`/`beta57` (beta57 won or tied every round-2 scene; lcm was a TriPRISM-only audio fix). 8 steps and shift 12/3 unchanged; `10eros_fl2va_turbo` keeps euler/simple.
+
 ## v1.2.0
 
 Director node 1.3.2 now ships the `beta57` scheduler (vendored — stock `beta` schedule at alpha=0.5/beta=0.7, same definition as RES4LYF's, no external pack needed). Rebuild pulls it into the image; benchmarking shows a consistent ~10–25% sharpness lift over `beta` on the MMH3 checkpoints, and `lcm`+`beta57` is the recommended combo for the TriPRISM distilled merges.

@@ -63,15 +63,16 @@ PREP_TIMEOUT_S = int(os.environ.get("COMFY_PREP_TIMEOUT_S", "900"))
 # Config → unet filename needle + sampler values (mirrors chat_service.py _MINIMAX_CONFIGS)
 MINIMAX_CONFIGS = {
     # PRISM DMAD/PDMD (Singularity x 10Eros + distill, no Sulphur): the benchmark
-    # winner — sharpest video, best prompt adherence. 8 steps, euler/beta, shift 12/3
-    "prism_dmad_fl2va_r2va": {"unet": "PRISM_DMAD_PDMD_int8", "steps": 8, "sampler": "euler", "scheduler": "beta",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
+    # winner — sharpest video, best prompt adherence. 8 steps, euler/beta57, shift 12/3
+    "prism_dmad_fl2va_r2va": {"unet": "PRISM_DMAD_PDMD_int8", "steps": 8, "sampler": "euler", "scheduler": "beta57",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
     # TriPRISM dmad_pdmd (Sulphur-3 x 10Eros x Singularity V2 + DMAD/PDMD + Realism baked):
-    # the semi-real look, strongest on character-sheet refs. 8 steps, euler/beta, shift 12/3
-    "triprism_dmad_fl2va_r2va": {"unet": "TriPRISM_dmad",  "steps": 8, "sampler": "euler", "scheduler": "beta",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
+    # the semi-real look, strongest on character-sheet refs. 8 steps, lcm/beta57
+    # (recommended combo for the TriPRISM distilled merges, v1.2.0)
+    "triprism_dmad_fl2va_r2va": {"unet": "TriPRISM_dmad",  "steps": 8, "sampler": "lcm", "scheduler": "beta57",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
     # 10Eros beta7 fix1: FL2VA base, 8-step turbo integrated, euler/simple, shift 12/3
     "10eros_fl2va_turbo": {"unet": "beta7_fix1",  "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
-    # TriPRISM dmad_pdmd (DMAD+PDMD + Realism baked): FL2VA backbone, 8 steps, euler/simple, shift 12/3
-    "triprism_fl2va":     {"unet": "TriPRISM_dmad",   "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
+    # TriPRISM dmad_pdmd (DMAD+PDMD + Realism baked): FL2VA backbone, 8 steps, lcm/beta57, shift 12/3
+    "triprism_fl2va":     {"unet": "TriPRISM_dmad",   "steps": 8, "sampler": "lcm", "scheduler": "beta57", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
 }
 
 # Legacy preset names (pre-TriPRISM models) — aliases so clients still sending
