@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+Director node 1.3.2 now ships the `beta57` scheduler (vendored — stock `beta` schedule at alpha=0.5/beta=0.7, same definition as RES4LYF's, no external pack needed). Rebuild pulls it into the image; benchmarking shows a consistent ~10–25% sharpness lift over `beta` on the MMH3 checkpoints, and `lcm`+`beta57` is the recommended combo for the TriPRISM distilled merges.
+
 ## v1.1.20
 
 Diffusion-model picker + idempotent deletes. New volume ops `dm_list`/`dm_delete`/`dm_download` on `models/diffusion_models` (+ `unet` fallback, deduped by name) — same pattern as the lora/ckpt ops, `dm_list`/`dm_delete` run without ComfyUI, `dm_download` goes through the HF node. Jobs can pass `diffusion_model` to swap the base model: every `unet_name` input in the graph is rewritten AFTER the config preset and node params, so the pick always wins (covers Director's dual-unet graphs too). Also makes `lora_delete` idempotent — deleting an already-absent file returns `already_gone: true` instead of erroring, so stale lists and retries don't 502.
