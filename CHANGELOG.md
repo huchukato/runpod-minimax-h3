@@ -4,6 +4,8 @@
 
 `prism_dmad_fl2va_r2va` moves to `euler`/`beta57`: beta57 won or tied every round-2 scene on the MMH3 checkpoints and PRISM_DMAD is a DMAD/PDMD distill like the TriPRISM merges, so the lift should transfer (unverified on this specific checkpoint — but beta never beat it anywhere). Sampler stays `euler`: the lcm requirement was a TriPRISM audio quirk, PRISM_DMAD's generated audio is strongest in the distill group as-is.
 
+Volume ops download external URLs: the baked ComfyUI-HuggingFace node (1.1.5) accepts direct links from any host — Civitai `api/download` and Civitai model-page links (`?modelVersionId=` + optional `&token=`) included — so `lora_download`/`ckpt_download` can pull gated Civitai LoRAs straight to the network volume.
+
 ## v1.2.1
 
 Presets move to `beta57` end-to-end: `triprism_dmad_fl2va_r2va` and `triprism_fl2va` go `lcm`/`beta57` (the recommended combo for the TriPRISM distilled merges — lcm is required for coherent generated audio on those checkpoints), `prism_dmad_fl2va_r2va` goes `euler`/`beta57` (beta57 won or tied every round-2 scene; lcm was a TriPRISM-only audio fix). 8 steps and shift 12/3 unchanged; `10eros_fl2va_turbo` keeps euler/simple.
