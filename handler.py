@@ -871,7 +871,11 @@ async def _director_ai(job):
             _http, "/ng/analyze", {"media": "image", "widgets": w, "provider": _NG_PROVIDER}, 600))
         if not out.get("ok"):
             return {"error": out.get("error") or "analyze failed"}
-        w["description"] = (out.get("suggestion") or {}).get("description") or ""
+        sug = out.get("suggestion") or {}
+        w["description"] = sug.get("description") or ""
+        for k in ("content", "usage"):
+            if sug.get(k):
+                w[k] = sug[k]
         analyzed[w["name"]] = w["description"]
     director = {
         "idea": str(job.get("idea") or ""),
