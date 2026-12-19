@@ -918,16 +918,21 @@ def _director_plan(job):
         pkg.__path__ = [_NG_PACK]
         sys.modules["ngpack"] = pkg
     from ngpack.ng.core.chunks import ContinuityPlan
-    from ngpack.ng.core.context import DirectorContext
+    from ngpack.ng.core.context import ContextItem, DirectorContext
     from ngpack.ng.core.frames import frames_to_seconds, seconds_to_frames
     from ngpack.ng.core.project import plan_project
     from ngpack.ng.core.shots import auto_shots, parse_shots
+    names, descs = _strlist(job.get("context_names")), _strlist(job.get("context_descriptions"))
+    items = tuple(ContextItem(id=f"ctx_{name}", name=name, media="image", source=f"{name}.png",
+                              description=descs[i] if i < len(descs) else "")
+                  for i, name in enumerate(names))
     director = DirectorContext(
         idea=str(job.get("idea") or ""),
         project_seconds=float(job.get("project_seconds") or job.get("seconds") or 20),
         width=int(job.get("width") or 768), height=int(job.get("height") or 1344),
         mode="ref2va", shots_text=str(job.get("shots") or ""),
-        soundscape=str(job.get("soundscape") or ""), music=str(job.get("music") or ""))
+        soundscape=str(job.get("soundscape") or ""), music=str(job.get("music") or ""),
+        items=items)
     continuity = ContinuityPlan(mode="video_audio", video_frames=22, audio_frames=24)
     project = plan_project(director, float(job.get("chunk_seconds") or 0), continuity)
     final = project.context
@@ -944,6 +949,7 @@ def _director_plan(job):
                     "end_s": round(frames_to_seconds(c.story_end_f), 2)}
                    for c in project.plan.chunks],
         "issues": [{"code": i.code, "text": i.text, "ref": i.ref} for i in project.issues],
+        "prompts": [c.to_dict() for c in project.compiled],
         "output": project.output,
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.0
+
+`director_plan` returns the compiled render-part prompts (`prompts[]`) — the actual H3 text each chunk will render with — and now builds context items from `context_names`/`context_descriptions` so `@ref` mentions resolve to the real names in previews.
+
 ## v1.2.9
 
 Enhancer LLM swapped to our own finetune — `qwen35-9b-heretic-forge-Q6_K.gguf` (manifest + `director_ai` default provider), `mmproj-BF16.gguf` now fetched from `huchukato/qwen35-9b-heretic-forge-GGUF`; both old DavidAU files moved to `models-deprecated.txt` so existing volumes GC them.
