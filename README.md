@@ -23,6 +23,8 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 | `MiniMaxH3-Turbo-I2VA.json` | Image → video + audio |
 | `MiniMaxH3-Turbo-FL2VA.json` | First/last frame → video + audio |
 | `MiniMaxH3-Singularity-R2VA.json` | Reference images → video + audio (Singularity fusion — up to 3 ref images + ref video) |
+| `MiniMaxH3-Make-Picture-Talk.json` | **Audio sync**: image + audio file → lip-synced talking video (H3 AudioSync) |
+| `MiniMaxH3-Picture-Talk-from-Typed-Words.json` | **Typed words**: image + text → talking video with generated voice — no audio file needed |
 | `MiniMaxH3-Director-Native.json` | **Director**: character sheet + one idea per line → multi-scene storyboard with audio; auto-analyzes subject + expands ideas via built-in QwenVL |
 | `MiniMaxH3-Image-Txt2Img.json` | **H3-Image T2I**: text → still (6-step CFG-1, QwenVL enhancer presets, wildcards, native res up to 16MP) |
 | `MiniMaxH3-Image-Edit.json` | **H3-Image Edit**: source image(s) + instruction → edited still |
@@ -64,6 +66,8 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - **Director Native**: `prompt` = one idea per line (each = a segment, `seconds` split evenly); `global_prompt` = style prose; `subject_description` optional (auto-Analyze when empty); `enhance` = per-segment QwenVL autoprompting (default true)
 - Classic: `config` presets — `turbofusion_r2va` (R2VA/Singularity/Director-Native) or `triprism_fl2va` (T2VA/I2VA/FL2VA) — swap DiT/sampler/shift (legacy names `prism_r2va_turbo` / `hybrid_fl2va_r2va_turbo` still accepted); `lora` = style LoRA on Singularity/Director-Native (`none`/`char_swap`/`cinematic`; legacy `realism` → none), `lora_strength` = its strength (0–2, default 1.0)
 - `video_size` — `auto` (follows the image/stills) or an explicit MMH3 native preset (`1344x768 (16:9)`, `1184x864 (4:3)`, …)
+- **Picture Talk** (`MiniMaxH3-Make-Picture-Talk.json`): `images` = the face (1) + `audio` = the track to lip-sync; `seconds` caps both duration and how much of the audio is used; `longest_side` sets the resize (default 864)
+- **Typed Words** (`MiniMaxH3-Picture-Talk-from-Typed-Words.json`): `images` + `words` (spoken text), `voice`, `action`, `camera`, `sound` — each fills the `[TOKEN]` of the same name in the baked prompt template; `__wildcards__` in any of them are expanded by ForgeHub before dispatch
 - **H3-Image** (`MiniMaxH3-Image-Txt2Img.json` / `MiniMaxH3-Image-Edit.json`): `image_size` picks a native still resolution (`2048x2048`, `3840x2176`, `5472x3072`, …); Edit takes `images` as source; `enhance`/`vl_preset` drive the QwenVL caption expansion; output is a single image
 - **RelayVSR** (`RelayVSR-x2.json`): `video` = input clip (required); output is exactly 2x, frames/audio pass through — no prompt needed
 - `upscale` / `rife` — TensorRT post chain · `"action": "health"` — status + workflow list, no generation
