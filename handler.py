@@ -822,7 +822,7 @@ _NG_PACK = os.path.join(COMFY_DIR, "custom_nodes", "ComfyUI-MiniMaxH3-Director-E
 # via the QwenVL-Mod loader) — no server, no key.
 _NG_PROVIDER = {
     "schema_version": 2, "provider": "qwenvl", "base_url": "",
-    "model": "GGUF: Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-Q6_K.gguf",
+    "model": "GGUF: qwen35-9b-heretic-forge-Q6_K.gguf",
     "api_key_env": "",
     "vision": True, "audio": False, "timeout_seconds": 600, "max_tokens": 2048,
     "keep_alive": 0, "temperature": 0.3, "top_p": 0.9, "top_k": 40,

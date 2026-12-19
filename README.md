@@ -43,7 +43,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - Text encoder: `qwen3vl_32b_heretic_minimax_h3_nvfp4` (Momoking)
 - Style LoRAs: `h3_character_swap` (akatz), `mmh3-cinematic-lora-v2`
 - VAEs: video fp16 + audio fp32, `taeh3` preview · Face detailer: `face_yolov8m` + `sam_vit_b`
-- Enhancer LLM: Qwen3.5-9B Defiant-Fable NEO-MAX Q6_K GGUF + mmproj (also drives the Director's auto-Analyze/Enhance)
+- Enhancer LLM: Qwen3.5-9B Heretic Forge Q6_K GGUF + mmproj (also drives the Director's auto-Analyze/Enhance)
 
 ## Job input
 

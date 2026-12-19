@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.9
+
+Enhancer LLM swapped to our own finetune — `qwen35-9b-heretic-forge-Q6_K.gguf` (manifest + `director_ai` default provider), `mmproj-BF16.gguf` now fetched from `huchukato/qwen35-9b-heretic-forge-GGUF`; both old DavidAU files moved to `models-deprecated.txt` so existing volumes GC them.
+
 ## v1.2.8
 
 QwenVL-Mod bump: `_invoke` no longer unwraps a JSON answer when `response_format` asks for `json_object` — the cleaner's `strip_json_wrappers` extracted the `content` key and destroyed NG `/ng/analyze` suggestions ("provider's answer was not readable JSON"). GGUF analyze/plan now returns the model's object intact.
