@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.8
+
+QwenVL-Mod bump: `_invoke` no longer unwraps a JSON answer when `response_format` asks for `json_object` — the cleaner's `strip_json_wrappers` extracted the `content` key and destroyed NG `/ng/analyze` suggestions ("provider's answer was not readable JSON"). GGUF analyze/plan now returns the model's object intact.
+
 ## v1.2.7
 
 `director_ai` provider fixed to `ProviderConfig` schema v2 (the `/ng/*` routes rejected the node-serialized dict) and switched to the volume's GGUF (`GGUF: Qwen3.5-9B-...-Q6_K.gguf`) instead of an HF download — plus an `ai_model` job override to swap the model without a release.
