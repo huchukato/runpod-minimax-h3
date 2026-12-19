@@ -386,6 +386,35 @@ def _patch(prompt, job):
             hits = [h for h in hits if "eros" not in Path(h).name.lower()] or hits
         return Path(hits[0]).name if hits else None
 
+    def _strlist(v):
+        if isinstance(v, str):
+            return [s.strip() for s in re.split(r"[\n,]+", v) if s.strip()]
+        return [str(x) for x in v] if isinstance(v, (list, tuple)) else []
+
+    # NG Director multi-reference: the connector autogrows context_image.image_N
+    # inputs (up to 15) — clone the context node per extra upload and apply the
+    # per-reference names/descriptions the app sends alongside the images.
+    ctx_ids = [nid for nid, n in prompt.items() if n.get("class_type") == "NGContextImage"]
+    conn = next((n for n in prompt.values() if n.get("class_type") == "NGContextConnector"), None)
+    if ctx_ids and conn is not None:
+        names, descs = _strlist(job.get("context_names")), _strlist(job.get("context_descriptions"))
+        for i in range(len(ctx_ids), min(len(images), 15)):
+            nid = f"__ctx{i}"
+            while nid in prompt:
+                nid += "_"
+            node = json.loads(json.dumps(prompt[ctx_ids[-1]]))
+            node["inputs"]["name"] = names[i] if i < len(names) and names[i] else f"ref{i + 1}"
+            node["inputs"]["context_id"] = f"ctx_{nid.replace('_', '')}"
+            prompt[nid] = node
+            conn["inputs"][f"context_image.image_{i}"] = [nid, 0]
+            ctx_ids.append(nid)
+        for i, nid in enumerate(ctx_ids):
+            inp = prompt[nid]["inputs"]
+            if i < len(names) and names[i]:
+                inp["name"] = names[i]
+            if i < len(descs) and descs[i]:
+                inp["description"] = descs[i]
+
     img_idx = 0
     drop_lora = None
     sigma_off = {}
@@ -801,11 +830,17 @@ _NG_PROVIDER = {
 }
 
 
+def _strlist(v):
+    if isinstance(v, str):
+        return [s.strip() for s in re.split(r"[\n,]+", v) if s.strip()]
+    return [str(x) for x in v] if isinstance(v, (list, tuple)) else []
+
+
 def _ng_contexts(job):
     """Upload job images and build the {media, widgets} context cards the NG
     routes expect (same shape the editor's readContexts produces)."""
-    names = job.get("context_names") or []
-    descs = job.get("context_descriptions") or []
+    names = _strlist(job.get("context_names"))
+    descs = _strlist(job.get("context_descriptions"))
     contexts = []
     for i, value in enumerate(job.get("images") or []):
         fname = _upload(f"ngref_{i}.png", _media_bytes(value))

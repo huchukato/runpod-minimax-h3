@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.6
+
+NG Director multi-reference: extra uploads clone the `NGContextImage` node and wire the connector's autogrow `context_image.image_N` inputs (up to 15), with `context_names`/`context_descriptions` applied per index — the app can now send several refs and name them for `@name` mentions in idea/shots. Manifest: `vae_approx/taeh3.safetensors` (the tiny preview VAE `NGContextConnector.preview_vae` expects).
+
 ## v1.2.5
 
 MiniMaxH3-Director-NG-R2VA support (NG Director): uploaded `images` land on `NGContextImage.image`, the `image_size`/`video_size` WxH pick lands on `NGH3Director.width/height`, the `config` preset patches the NG Director's own `steps`/`sampler_name`/`scheduler`/`shift_*` widgets, and generic `node:<id>:<widget>` params already cover its text fields. Two new ops: `director_plan` (CPU-only shot/chunk preview via the pack's `plan_project`) and `director_ai` (server-side "Make H3 prompt" — relays to the pack's `/ng/analyze` + `/ng/build_plan` routes with the in-process qwenvl provider, returns the shots document + analyzed context descriptions).
