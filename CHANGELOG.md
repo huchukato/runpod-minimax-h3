@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.4
+
+`PixaromaLongestSide` now also reads `image_size`/`video_size` — the ForgeHub aspect-ratio picker maps onto `size` (long edge) + `ratio` (`keep` on `auto`, the `(ratio)` tag otherwise). Plain `longest_side` ints still work.
+
 ## v1.2.3
 
 Patch support for the new ForgeHub Picture-Talk recipes: `audio` uploads land on `PixaromaLoadAudio` (`LoadAudioState.file`, with `length` following `seconds`), `seconds` now rewrites `PixaromaDuration.DurationState`, `longest_side` rewrites `PixaromaLongestSide.LongestSideState.size`, and each `PixaromaFindReplace` rule's `[TOKEN]` reads the job param of the same name (`[WORDS]` → `words`, …) — ForgeHub expands `__wildcards__` in those fields before shipping the job.

@@ -460,13 +460,27 @@ def _patch(prompt, job):
                 state = {}
             state["seconds"] = int(job["seconds"])
             inp["DurationState"] = json.dumps(state)
-        if ct == "PixaromaLongestSide" and job.get("longest_side"):
-            try:
-                state = json.loads(inp.get("LongestSideState") or "{}")
-                state["size"] = int(job["longest_side"])
+        if ct == "PixaromaLongestSide":
+            size_raw = str(job.get("image_size") or job.get("video_size") or job.get("longest_side") or "").strip()
+            if size_raw:
+                try:
+                    state = json.loads(inp.get("LongestSideState") or "{}")
+                except Exception:
+                    state = {}
+                if size_raw.lower().startswith("auto"):
+                    state["ratio"] = "keep"
+                else:
+                    m = re.match(r"(\d+)\s*x\s*(\d+)(?:\s*\(([^)]+)\))?", size_raw)
+                    if m:
+                        w, h = int(m.group(1)), int(m.group(2))
+                        state["size"] = max(w, h)
+                        state["ratio"] = m.group(3) or f"{w}:{h}"
+                    else:
+                        try:
+                            state["size"] = int(size_raw)
+                        except ValueError:
+                            pass
                 inp["LongestSideState"] = json.dumps(state)
-            except (ValueError, TypeError):
-                pass
         if ct == "PixaromaLoadAudio" and audio_name:
             try:
                 state = json.loads(inp.get("LoadAudioState") or "{}")
