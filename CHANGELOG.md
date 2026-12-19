@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.1
+
+Node pack cache-bust: the Hub builder was reusing the cached `dl … main` layer, so images kept shipping whatever QwenVL-Mod / Director-Enhanced commit was cloned the first time that layer ran (jobs failed with `Value not in list: GGUF: qwen35-9b-heretic-forge-Q6_K.gguf` — the baked catalog predated it). `ADD` of each repo's commits.atom feed busts the layer only when the repo actually moves. Worker boot now logs every custom_nodes commit.
+
 ## v1.3.0
 
 `director_plan` returns the compiled render-part prompts (`prompts[]`) — the actual H3 text each chunk will render with — and now builds context items from `context_names`/`context_descriptions` so `@ref` mentions resolve to the real names in previews.

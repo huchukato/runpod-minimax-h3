@@ -12,6 +12,14 @@ FROM huchukato/comfyui-base:cu130
 # ──────────────────────────────────────────────────────────────────────────────
 # Custom nodes — same stack as the pod image
 # ──────────────────────────────────────────────────────────────────────────────
+# Cache-bust: these feeds change only when the repo's branch moves,
+# so Docker re-clones a node repo exactly when it actually updated.
+ADD https://github.com/huchukato/ComfyUI-QwenVL-Mod/commits/main.atom /tmp/head-ComfyUI-QwenVL-Mod.atom
+ADD https://github.com/huchukato/ComfyUI-MiniMaxH3-Director-Enhanced/commits/main.atom /tmp/head-ComfyUI-MiniMaxH3-Director-Enhanced.atom
+ADD https://github.com/huchukato/ComfyUI-HuggingFace/commits/main.atom /tmp/head-ComfyUI-HuggingFace.atom
+ADD https://github.com/huchukato/ComfyUI-RIFE-TensorRT-Auto/commits/master.atom /tmp/head-ComfyUI-RIFE-TensorRT-Auto.atom
+ADD https://github.com/huchukato/ComfyUI-Upscaler-TensorRT-Auto/commits/master.atom /tmp/head-ComfyUI-Upscaler-TensorRT-Auto.atom
+ADD https://github.com/huchukato/ComfyUI-PerfectVideoResolution/commits/master.atom /tmp/head-ComfyUI-PerfectVideoResolution.atom
 ENV GIT_TERMINAL_PROMPT=0
 RUN dl() { \
     local user="$1" repo="$2" branch="${3:-main}" dir="$4"; \
