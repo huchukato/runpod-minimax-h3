@@ -370,6 +370,9 @@ def _patch(prompt, job):
     video_name = None
     if job.get("video"):
         video_name = _upload(f"{base}.mp4", _media_bytes(job["video"]))
+    audio_name = None
+    if job.get("audio"):
+        audio_name = _upload(f"{base}.wav", _media_bytes(job["audio"]))
 
     def _find_file(kind, needle):
         """Locate a model file under the volume + local model dirs."""
@@ -450,6 +453,41 @@ def _patch(prompt, job):
                 inp["length"] = sec * 24
             elif "value" in inp and ct.startswith("Primitive"):
                 inp["value"] = sec
+        if ct == "PixaromaDuration" and job.get("seconds"):
+            try:
+                state = json.loads(inp.get("DurationState") or "{}")
+            except Exception:
+                state = {}
+            state["seconds"] = int(job["seconds"])
+            inp["DurationState"] = json.dumps(state)
+        if ct == "PixaromaLongestSide" and job.get("longest_side"):
+            try:
+                state = json.loads(inp.get("LongestSideState") or "{}")
+                state["size"] = int(job["longest_side"])
+                inp["LongestSideState"] = json.dumps(state)
+            except (ValueError, TypeError):
+                pass
+        if ct == "PixaromaLoadAudio" and audio_name:
+            try:
+                state = json.loads(inp.get("LoadAudioState") or "{}")
+            except Exception:
+                state = {}
+            state["file"] = audio_name
+            if job.get("seconds"):
+                state["length"] = int(job["seconds"])
+            inp["LoadAudioState"] = json.dumps(state)
+        if ct == "PixaromaFindReplace" and "FindReplaceState" in inp:
+            # Each rule's [TOKEN] maps to the job param of the same name —
+            # [WORDS] -> words — which ForgeHub already wildcard-expanded.
+            try:
+                state = json.loads(inp["FindReplaceState"])
+            except Exception:
+                state = {}
+            for rule in state.get("rules") or []:
+                key = str(rule.get("find") or "").strip("[]").lower()
+                if key and job.get(key):
+                    rule["replace"] = str(job[key])
+            inp["FindReplaceState"] = json.dumps(state)
         if "lora_name" in inp:
             cur_lora = str(inp.get("lora_name", "")).lower()
             if any(k in cur_lora for k in ("realism", "character_swap", "cinematic")):

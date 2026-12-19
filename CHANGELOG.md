@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.3
+
+Patch support for the new ForgeHub Picture-Talk recipes: `audio` uploads land on `PixaromaLoadAudio` (`LoadAudioState.file`, with `length` following `seconds`), `seconds` now rewrites `PixaromaDuration.DurationState`, `longest_side` rewrites `PixaromaLongestSide.LongestSideState.size`, and each `PixaromaFindReplace` rule's `[TOKEN]` reads the job param of the same name (`[WORDS]` → `words`, …) — ForgeHub expands `__wildcards__` in those fields before shipping the job.
+
 ## v1.2.2
 
 `prism_dmad_fl2va_r2va` moves to `euler`/`beta57`: beta57 won or tied every round-2 scene on the MMH3 checkpoints and PRISM_DMAD is a DMAD/PDMD distill like the TriPRISM merges, so the lift should transfer (unverified on this specific checkpoint — but beta never beat it anywhere). Sampler stays `euler`: the lcm requirement was a TriPRISM audio quirk, PRISM_DMAD's generated audio is strongest in the distill group as-is.
