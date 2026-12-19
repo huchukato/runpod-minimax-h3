@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.7
+
+`director_ai` provider fixed to `ProviderConfig` schema v2 (the `/ng/*` routes rejected the node-serialized dict) and switched to the volume's GGUF (`GGUF: Qwen3.5-9B-...-Q6_K.gguf`) instead of an HF download — plus an `ai_model` job override to swap the model without a release.
+
 ## v1.2.6
 
 NG Director multi-reference: extra uploads clone the `NGContextImage` node and wire the connector's autogrow `context_image.image_N` inputs (up to 15), with `context_names`/`context_descriptions` applied per index — the app can now send several refs and name them for `@name` mentions in idea/shots. Manifest: `vae_approx/taeh3.safetensors` (the tiny preview VAE `NGContextConnector.preview_vae` expects).

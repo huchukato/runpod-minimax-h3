@@ -821,12 +821,13 @@ _NG_PACK = os.path.join(COMFY_DIR, "custom_nodes", "ComfyUI-MiniMaxH3-Director-E
 # The NG AI routes take a ProviderConfig dict; qwenvl runs in-process (GGUF/HF
 # via the QwenVL-Mod loader) — no server, no key.
 _NG_PROVIDER = {
-    "source": "local", "provider": "qwenvl", "base_url": "",
-    "model": "HF: Qwen3.5-9B-Defiant-Fable-Heretic", "api_key_env": "",
+    "schema_version": 2, "provider": "qwenvl", "base_url": "",
+    "model": "GGUF: Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-Q6_K.gguf",
+    "api_key_env": "",
     "vision": True, "audio": False, "timeout_seconds": 600, "max_tokens": 2048,
     "keep_alive": 0, "temperature": 0.3, "top_p": 0.9, "top_k": 40,
     "min_p": 0.0, "frequency_penalty": 0.0, "presence_penalty": 0.0,
-    "seed": 0, "fixed_seed": False, "local_model": "", "local_type": "stable_diffusion",
+    "seed": 0, "fixed_seed": False,
 }
 
 
@@ -861,6 +862,9 @@ async def _director_ai(job):
     /ng/build_plan call the panel's button makes. Returns the shots document,
     sound/music and the analyzed descriptions for the form."""
     contexts = await asyncio.to_thread(_ng_contexts, job)
+    provider = dict(_NG_PROVIDER)
+    if str(job.get("ai_model") or "").strip():
+        provider["model"] = str(job["ai_model"]).strip()
     analyzed = {}
     for entry in contexts:
         w = entry["widgets"]
@@ -868,7 +872,7 @@ async def _director_ai(job):
             analyzed[w["name"]] = w["description"]
             continue
         out = json.loads(await asyncio.to_thread(
-            _http, "/ng/analyze", {"media": "image", "widgets": w, "provider": _NG_PROVIDER}, 600))
+            _http, "/ng/analyze", {"media": "image", "widgets": w, "provider": provider}, 600))
         if not out.get("ok"):
             return {"error": out.get("error") or "analyze failed"}
         sug = out.get("suggestion") or {}
@@ -893,7 +897,7 @@ async def _director_ai(job):
     }
     out = json.loads(await asyncio.to_thread(
         _http, "/ng/build_plan",
-        {"director": director, "contexts": contexts, "provider": _NG_PROVIDER, "quick": quick}, 600))
+        {"director": director, "contexts": contexts, "provider": provider, "quick": quick}, 600))
     if not out.get("ok"):
         return {"error": out.get("error") or "build_plan failed"}
     sugg = out.get("suggestion") or {}
