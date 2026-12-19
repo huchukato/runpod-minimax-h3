@@ -25,6 +25,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -392,7 +393,7 @@ def _patch(prompt, job):
         ct = node.get("class_type", "")
         inp = node.get("inputs", {})
 
-        if "LoadImage" in ct:
+        if "LoadImage" in ct or ct == "NGContextImage":
             if img_idx < len(images):
                 inp["image"] = images[img_idx]
                 if "LoadImageMiniState" in inp:
@@ -560,6 +561,13 @@ def _patch(prompt, job):
                 for wkey in ("steps", "scheduler"):
                     if wkey in inp:
                         inp[wkey] = cfg[wkey]
+            elif ct == "NGH3Director":
+                # The NG Director carries sampling on its own widgets, not on
+                # dedicated nodes — the preset lands here instead.
+                for wkey, ckey in (("steps", "steps"), ("sampler_name", "sampler"), ("scheduler", "scheduler"),
+                                   ("shift_video", "shift_video"), ("shift_audio", "shift_audio")):
+                    if wkey in inp and not isinstance(inp[wkey], list):
+                        inp[wkey] = cfg[ckey]
             elif ct == "MiniMaxH3SigmaShift":
                 if cfg.get("sigma_off"):
                     # API format ignores UI bypass modes — physically remove
@@ -581,7 +589,7 @@ def _patch(prompt, job):
     # drop them and unlink their consumers instead.
     uploaded = set(images)
     dead = [nid for nid, n in prompt.items()
-            if "LoadImage" in n.get("class_type", "")
+            if ("LoadImage" in n.get("class_type", "") or n.get("class_type") == "NGContextImage")
             and n.get("inputs", {}).get("image") not in uploaded]
     # Same for reference video loaders left on their template value when the
     # job carries no video (R2VA recipes have an optional ref_videos input).
@@ -704,6 +712,8 @@ def _patch(prompt, job):
             elif ct == "MiniMaxH3DirectorCS":
                 # the Director's own canvas: custom_width/height are its size widgets
                 inp["custom_width"], inp["custom_height"] = w, h
+            elif ct == "NGH3Director":
+                inp["width"], inp["height"] = w, h
             elif ct == "ComfyUI-PerfectVideoResolution":
                 # explicit size beats the tier labels: _parse_resolution falls
                 # through to _parse_size for a "WxH" value. use_image_aspect off —
@@ -774,6 +784,125 @@ def _patch(prompt, job):
                                       for t in re.findall(r"dd?|MM?|hh?|HH?|mm?|ss?|yyy?y?|.", m.group(1))),
                     v)
     return prompt
+
+
+# --- Director NG ops ---------------------------------------------------------
+
+_NG_PACK = os.path.join(COMFY_DIR, "custom_nodes", "ComfyUI-MiniMaxH3-Director-Enhanced")
+# The NG AI routes take a ProviderConfig dict; qwenvl runs in-process (GGUF/HF
+# via the QwenVL-Mod loader) — no server, no key.
+_NG_PROVIDER = {
+    "source": "local", "provider": "qwenvl", "base_url": "",
+    "model": "HF: Qwen3.5-9B-Defiant-Fable-Heretic", "api_key_env": "",
+    "vision": True, "audio": False, "timeout_seconds": 600, "max_tokens": 2048,
+    "keep_alive": 0, "temperature": 0.3, "top_p": 0.9, "top_k": 40,
+    "min_p": 0.0, "frequency_penalty": 0.0, "presence_penalty": 0.0,
+    "seed": 0, "fixed_seed": False, "local_model": "", "local_type": "stable_diffusion",
+}
+
+
+def _ng_contexts(job):
+    """Upload job images and build the {media, widgets} context cards the NG
+    routes expect (same shape the editor's readContexts produces)."""
+    names = job.get("context_names") or []
+    descs = job.get("context_descriptions") or []
+    contexts = []
+    for i, value in enumerate(job.get("images") or []):
+        fname = _upload(f"ngref_{i}.png", _media_bytes(value))
+        name = names[i] if i < len(names) and names[i] else f"ref{i + 1}"
+        widgets = {
+            "image": fname, "name": name, "context_id": f"ctx_{name}",
+            "description": descs[i] if i < len(descs) else "",
+            "content": "character", "usage": "reference", "preserve": "high",
+            "content_roles": '["character"]', "usage_roles": '["reference"]',
+            "color": "#a774f2", "context_options": "", "subject_ids": "",
+        }
+        contexts.append({"media": "image", "widgets": widgets})
+    return contexts
+
+
+async def _director_ai(job):
+    """"Make H3 prompt" server-side: analyze undescribed references, then the
+    /ng/build_plan call the panel's button makes. Returns the shots document,
+    sound/music and the analyzed descriptions for the form."""
+    contexts = await asyncio.to_thread(_ng_contexts, job)
+    analyzed = {}
+    for entry in contexts:
+        w = entry["widgets"]
+        if str(w.get("description") or "").strip():
+            analyzed[w["name"]] = w["description"]
+            continue
+        out = json.loads(await asyncio.to_thread(
+            _http, "/ng/analyze", {"media": "image", "widgets": w, "provider": _NG_PROVIDER}, 600))
+        if not out.get("ok"):
+            return {"error": out.get("error") or "analyze failed"}
+        w["description"] = (out.get("suggestion") or {}).get("description") or ""
+        analyzed[w["name"]] = w["description"]
+    director = {
+        "idea": str(job.get("idea") or ""),
+        "project_seconds": float(job.get("project_seconds") or job.get("seconds") or 20),
+        "width": int(job.get("width") or 768), "height": int(job.get("height") or 1344),
+        "mode": "ref2va" if contexts else "fl2va",
+        "chunk_seconds": 0, "shots": str(job.get("shots") or ""),
+        "soundscape": str(job.get("soundscape") or ""), "music": str(job.get("music") or ""),
+    }
+    quick = {
+        "direction": str(job.get("direction") or "auto"),
+        "speech": str(job.get("speech") or "none"),
+        "language": str(job.get("language") or "English"),
+        "preset": str(job.get("preset") or ""),
+    }
+    out = json.loads(await asyncio.to_thread(
+        _http, "/ng/build_plan",
+        {"director": director, "contexts": contexts, "provider": _NG_PROVIDER, "quick": quick}, 600))
+    if not out.get("ok"):
+        return {"error": out.get("error") or "build_plan failed"}
+    sugg = out.get("suggestion") or {}
+    # The planner can also return AI-written context descriptions keyed by name.
+    if isinstance(sugg.get("descriptions"), dict):
+        analyzed.update({k: v for k, v in sugg["descriptions"].items() if v})
+    return {"suggestion": sugg, "descriptions": analyzed}
+
+
+def _director_plan(job):
+    """CPU-only shot/chunk preview: the pack's own planner (parse_shots +
+    plan_project), no AI and no render — the pack lives in custom_nodes.
+    Imported through a synthetic parent package because its modules use
+    relative imports (`from ... import minimax_plan`)."""
+    import types
+    if "ngpack" not in sys.modules:
+        pkg = types.ModuleType("ngpack")
+        pkg.__path__ = [_NG_PACK]
+        sys.modules["ngpack"] = pkg
+    from ngpack.ng.core.chunks import ContinuityPlan
+    from ngpack.ng.core.context import DirectorContext
+    from ngpack.ng.core.frames import frames_to_seconds, seconds_to_frames
+    from ngpack.ng.core.project import plan_project
+    from ngpack.ng.core.shots import auto_shots, parse_shots
+    director = DirectorContext(
+        idea=str(job.get("idea") or ""),
+        project_seconds=float(job.get("project_seconds") or job.get("seconds") or 20),
+        width=int(job.get("width") or 768), height=int(job.get("height") or 1344),
+        mode="ref2va", shots_text=str(job.get("shots") or ""),
+        soundscape=str(job.get("soundscape") or ""), music=str(job.get("music") or ""))
+    continuity = ContinuityPlan(mode="video_audio", video_frames=22, audio_frames=24)
+    project = plan_project(director, float(job.get("chunk_seconds") or 0), continuity)
+    final = project.context
+    total = seconds_to_frames(final.project_seconds)
+    shots = (parse_shots(final.shots_text, total)[0] if str(final.shots_text or "").strip()
+             else auto_shots(final.idea, total))
+    return {
+        "shots": [{"index": s.index, "id": s.id,
+                   "start_s": round(frames_to_seconds(s.start_f), 2),
+                   "end_s": round(frames_to_seconds(s.end_f), 2),
+                   "text": s.text} for s in shots],
+        "chunks": [{"index": c.index,
+                    "start_s": round(frames_to_seconds(c.story_start_f), 2),
+                    "end_s": round(frames_to_seconds(c.story_end_f), 2)}
+                   for c in project.plan.chunks],
+        "issues": [{"code": i.code, "text": i.text, "ref": i.ref} for i in project.issues],
+        "output": project.output,
+    }
 
 
 def _apply_node_params(prompt, params):
@@ -1173,6 +1302,12 @@ async def handler(job):
     if op == "dm_download":
         await _ensure_comfy()
         return await asyncio.to_thread(_dm_download, inputs)
+    if op == "director_plan":
+        return await asyncio.to_thread(_director_plan, inputs)
+    if op == "director_ai":
+        # The /ng routes are served by ComfyUI itself — it must be up.
+        await _ensure_comfy()
+        return await _director_ai(inputs)
     # Any real workload needs ComfyUI — wait for the background boot first.
     await _ensure_comfy()
     _prune_volume_outputs()

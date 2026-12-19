@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.5
+
+MiniMaxH3-Director-NG-R2VA support (NG Director): uploaded `images` land on `NGContextImage.image`, the `image_size`/`video_size` WxH pick lands on `NGH3Director.width/height`, the `config` preset patches the NG Director's own `steps`/`sampler_name`/`scheduler`/`shift_*` widgets, and generic `node:<id>:<widget>` params already cover its text fields. Two new ops: `director_plan` (CPU-only shot/chunk preview via the pack's `plan_project`) and `director_ai` (server-side "Make H3 prompt" — relays to the pack's `/ng/analyze` + `/ng/build_plan` routes with the in-process qwenvl provider, returns the shots document + analyzed context descriptions).
+
 ## v1.2.4
 
 `PixaromaLongestSide` now also reads `image_size`/`video_size` — the ForgeHub aspect-ratio picker maps onto `size` (long edge) + `ratio` (`keep` on `auto`, the `(ratio)` tag otherwise). Plain `longest_side` ints still work.
