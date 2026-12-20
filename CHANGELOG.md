@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.2
+
+populate: `mmproj-BF16.gguf` sat in both the manifest and the deprecated list — every cold boot GC deleted it then populate re-downloaded it. Removed from deprecated; the GC now also skips any entry still present in the manifest so the collision can't recur.
+
 ## v1.3.1
 
 Node pack cache-bust: the Hub builder was reusing the cached `dl … main` layer, so images kept shipping whatever QwenVL-Mod / Director-Enhanced commit was cloned the first time that layer ran (jobs failed with `Value not in list: GGUF: qwen35-9b-heretic-forge-Q6_K.gguf` — the baked catalog predated it). `ADD` of each repo's commits.atom feed busts the layer only when the repo actually moves. Worker boot now logs every custom_nodes commit.
