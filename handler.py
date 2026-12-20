@@ -1369,6 +1369,7 @@ async def handler(job):
                 "images": inputs.get("images") or [],
                 "video": inputs.get("video") or [],
                 "directives": inputs.get("directives") or {},
+                "graph": inputs.get("graph") or {"nodes": []},
             }, 600))
     # Any real workload needs ComfyUI — wait for the background boot first.
     await _ensure_comfy()
