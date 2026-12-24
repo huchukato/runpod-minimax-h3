@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.9
+
+Fix live preview: `kj_preview_override` ws events carry no `prompt_id` and were dropped by the prompt filter before reaching the preview reporter — video live previews (ModelPreviewOverrideKJ) now actually stream to ForgeHub.
+
 ## v1.3.8
 
 Live preview: `ModelPreviewOverrideKJ` + taehv (`taeh3.safetensors`) injected in-memory into the sampler chain (auto mode — grouped by model link, inputs built from object_info, non-destructive) and preview frames stream to the job status as throttled `preview` objects (keep-latest, 1/s, inline ≤512KB else S3 offload). Both ComfyUI binary ws frames and `kj_preview_override` events are captured. Config via `job.live_preview` ({enabled, mode, target_node_id, taehv_model, preview_frames, preview_fps, max_resolution}) — default auto, `enabled: false` opts out. ForgeHub's job card shows the video while it generates; cancel mid-job works as before.

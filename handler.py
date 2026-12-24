@@ -997,9 +997,9 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                     except ValueError:
                         continue
                     data = ev.get("data") or {}
-                    if data.get("prompt_id") != ctx.get("prompt_id"):
-                        continue
                     et = ev.get("type")
+                    if et != "kj_preview_override" and data.get("prompt_id") != ctx.get("prompt_id"):
+                        continue
                     if et == "executing":
                         stage = node_class.get(data.get("node"), "")
                     elif et == "executed":
