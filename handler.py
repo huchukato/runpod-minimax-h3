@@ -35,6 +35,8 @@ from pathlib import Path
 
 import runpod
 
+import v2_patch as v2
+
 COMFY_DIR = os.environ.get("COMFYUI_DIR", "/workspace/runpod-slim/ComfyUI")
 COMFY_URL = "http://127.0.0.1:8188"
 WORKFLOWS_DIR = Path(os.environ.get("WORKFLOWS_DIR", "/opt/workflows"))
@@ -374,6 +376,9 @@ def _patch(prompt, job):
     audio_name = None
     if job.get("audio"):
         audio_name = _upload(f"{base}.wav", _media_bytes(job["audio"]))
+    # V2: explicit media_targets bind uploads to exact nodes; the sequential
+    # loop below only covers the kinds left unbound (legacy jobs: none bound).
+    bound_kinds = v2.apply_media_targets(prompt, job.get("media_targets"), images, video_name, audio_name)
 
     def _find_file(kind, needle):
         """Locate a model file under the volume + local model dirs."""
@@ -422,7 +427,7 @@ def _patch(prompt, job):
         ct = node.get("class_type", "")
         inp = node.get("inputs", {})
 
-        if "LoadImage" in ct or ct == "NGContextImage":
+        if ("LoadImage" in ct or ct == "NGContextImage") and "images" not in bound_kinds:
             if img_idx < len(images):
                 inp["image"] = images[img_idx]
                 if "LoadImageMiniState" in inp:
@@ -435,7 +440,7 @@ def _patch(prompt, job):
                     except Exception:
                         inp.pop("LoadImagePixState", None)
                 img_idx += 1
-        elif "LoadVideo" in ct and video_name:
+        elif "LoadVideo" in ct and video_name and "video" not in bound_kinds:
             # core LoadVideo takes "file"; VHS_LoadVideo takes "video"
             inp["file" if ct == "LoadVideo" else "video"] = video_name
         if ct == "MiniMaxH3DirectorCS" and director_nodes:
@@ -794,25 +799,10 @@ def _patch(prompt, job):
     # values — an API-format prompt reaches the nodes literally (VHS then saves
     # the raw token into the filename and /view 404s). Expand here with the
     # same field codes as Pixaroma's _expand_date_tokens.
-    now = time.localtime()
-    fields = {
-        "d": now.tm_mday, "dd": f"{now.tm_mday:02d}",
-        "M": now.tm_mon, "MM": f"{now.tm_mon:02d}",
-        "h": now.tm_hour, "hh": f"{now.tm_hour:02d}",
-        "H": now.tm_hour, "HH": f"{now.tm_hour:02d}",
-        "m": now.tm_min, "mm": f"{now.tm_min:02d}",
-        "s": now.tm_sec, "ss": f"{now.tm_sec:02d}",
-        "yy": f"{now.tm_year % 100:02d}", "yyyy": now.tm_year,
-    }
-    for n in prompt.values():
-        for k, v in n.get("inputs", {}).items():
-            if isinstance(v, str) and "%date:" in v:
-                n["inputs"][k] = re.sub(
-                    r"%date:([^%]+)%",
-                    lambda m: "".join(str(fields.get(t, t))
-                                      for t in re.findall(r"dd?|MM?|hh?|HH?|mm?|ss?|yyy?y?|.", m.group(1))),
-                    v)
-    return prompt
+    v2.replace_media_placeholders(prompt, images, video_name, audio_name)
+    v2.prune_unfed_loaders(prompt, images, video_name, audio_name,
+                           aggressive=bool(job.get("prune_unfed_loaders")))
+    return v2.expand_date_tokens(prompt)
 
 
 # --- Director NG ops ---------------------------------------------------------
@@ -1455,6 +1445,9 @@ async def handler(job):
     # Panel pick wins over the config preset's unet needle AND any raw param.
     prompt = _swap_diffusion_model(prompt, inputs.get("diffusion_model"))
     prompt = _inject_loras(prompt, inputs.get("loras"))
+    # V2 preflight: fail fast on missing custom nodes / model files before the
+    # prompt is queued (skipped quietly when /object_info is unreachable).
+    v2.preflight_or_log(prompt, _http)
     print(f"[handler] queuing prompt ({len(prompt)} nodes)", flush=True)
     started = time.time()
     comfy_log = Path("/workspace/comfy.log")

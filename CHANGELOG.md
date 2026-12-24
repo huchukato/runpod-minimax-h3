@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.7
+
+V2 media patching (ported from IVIAI, credited to Marcos Monteiro): `v2_patch.py` adds explicit `media_targets` bindings (`{"images": ["<node_id>:<widget>"]}` — uploads patch the declared nodes, NGContextImage included, instead of walking loaders in id order), `{{media:images[i]}}/{{media:video}}/{{media:audio}}` placeholders inside any string widget (timeline_data included), unfed-loader pruning (empty-value always; opt-in `prune_unfed_loaders` for job-fed graphs), and an `/object_info` preflight that fails the job with a clean message when the graph references missing custom nodes or model files. The inline `%date:` expansion moved to the shared module (identical behavior). Legacy sequential assignment stays the default — old jobs are unaffected.
+
 ## v1.3.6
 
 handler: live execution progress — `_watch_progress` opens a ComfyUI `/ws` channel alongside each job and forwards node/step progress to `runpod.serverless.progress_update` as {pct, stage, step, of, done, total}. Job status polls now carry a real percent (graph nodes done + current node progress), so ForgeHub can show an actual progress bar instead of a shimmer.
