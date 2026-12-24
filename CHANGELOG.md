@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.11
+
+ComfyUI-CharSheet v0.1.1 baked into the image — the `CharSheetTurnaround` node runs server-side, so the ForgeHub "MiniMaxH3-CharSheet" workflow (reference picture → one REF2VA orbit → stitched 6-view sheet + video) works on the endpoint.
+
 ## v1.3.10
 
 Live preview also accepts the NG Director's own preview events: `minimax_h3_preview` ws messages (H3 Live Preview node, TAEHV frames) were dropped by the same prompt-id filter — the watcher now only discards events that carry a *different* prompt_id, and forwards the latest NG preview frame to the job status.
