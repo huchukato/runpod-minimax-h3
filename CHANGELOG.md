@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.10
+
+Live preview also accepts the NG Director's own preview events: `minimax_h3_preview` ws messages (H3 Live Preview node, TAEHV frames) were dropped by the same prompt-id filter — the watcher now only discards events that carry a *different* prompt_id, and forwards the latest NG preview frame to the job status.
+
 ## v1.3.9
 
 Fix live preview: `kj_preview_override` ws events carry no `prompt_id` and were dropped by the prompt filter before reaching the preview reporter — video live previews (ModelPreviewOverrideKJ) now actually stream to ForgeHub.

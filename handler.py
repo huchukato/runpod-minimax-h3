@@ -998,7 +998,8 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                         continue
                     data = ev.get("data") or {}
                     et = ev.get("type")
-                    if et != "kj_preview_override" and data.get("prompt_id") != ctx.get("prompt_id"):
+                    pid = data.get("prompt_id")
+                    if pid is not None and pid != ctx.get("prompt_id"):
                         continue
                     if et == "executing":
                         stage = node_class.get(data.get("node"), "")
@@ -1035,6 +1036,22 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                             if data.get("step") is not None and data.get("total"):
                                 meta["pct"] = min(100, max(0, round(int(data["step"]) / max(1, int(data["total"])) * 100)))
                             reporter.submit(raw, mime_type=mime, media_type=media, meta=meta)
+                        continue
+                    elif et == "minimax_h3_preview" and reporter is not None:
+                        frames = data.get("frames")
+                        raw = None
+                        if isinstance(frames, list) and frames:
+                            try:
+                                raw = base64.b64decode(frames[-1])
+                            except Exception:
+                                raw = None
+                        if raw:
+                            meta = {"stage": "sampling", "node_type": stage or None,
+                                    "step": data.get("step"), "of": data.get("total_steps"),
+                                    "message": "Preview"}
+                            if data.get("step") is not None and data.get("total_steps"):
+                                meta["pct"] = min(100, max(0, round(int(data["step"]) / max(1, int(data["total_steps"])) * 100)))
+                            reporter.submit(raw, mime_type="image/jpeg", media_type="image", meta=meta)
                         continue
                     else:
                         continue
