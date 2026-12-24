@@ -965,11 +965,12 @@ def _interrupt_prompt(prompt_id):
 
 
 
-async def _watch_progress(job, client_id, prompt, ctx):
+async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
     """ComfyUI ws → RunPod progress updates: per-node step % folded into
     graph-wide progress (executed nodes / total nodes), forwarded to the job
-    status as {pct, stage, step, of, done, total}. Dies quietly if the ws
-    can't connect — execution itself is unaffected."""
+    status as {pct, stage, step, of, done, total}. Binary ws frames and
+    kj_preview_override events feed the live-preview reporter when present.
+    Dies quietly if the ws can't connect — execution itself is unaffected."""
     import aiohttp
     ws_url = COMFY_URL.replace("http", "ws", 1) + f"/ws?clientId={client_id}"
     total = len(prompt)
@@ -979,6 +980,16 @@ async def _watch_progress(job, client_id, prompt, ctx):
         async with aiohttp.ClientSession() as sess:
             async with sess.ws_connect(ws_url, heartbeat=30) as ws:
                 async for msg in ws:
+                    if msg.type == aiohttp.WSMsgType.BINARY:
+                        if reporter is not None:
+                            parsed = v2.parse_comfy_binary_preview(msg.data)
+                            if parsed is not None:
+                                data, mime, media = parsed
+                                reporter.submit(data, mime_type=mime, media_type=media,
+                                                meta={"stage": stage or "sampling",
+                                                      "step": step or None, "of": of or None,
+                                                      "message": "Preview"})
+                        continue
                     if msg.type != aiohttp.WSMsgType.TEXT:
                         continue
                     try:
@@ -997,6 +1008,34 @@ async def _watch_progress(job, client_id, prompt, ctx):
                         done += len(data.get("nodes") or [])
                     elif et == "progress":
                         step, of = data.get("value") or 0, data.get("max") or 0
+                    elif et == "kj_preview_override" and reporter is not None:
+                        if data.get("step") == 0 and reporter.seq > 0:
+                            continue
+                        b64_data = (data.get("image") or data.get("b64")
+                                    or data.get("video_b64") or data.get("image_b64") or data.get("data"))
+                        raw = None
+                        if isinstance(b64_data, str) and b64_data:
+                            try:
+                                raw = base64.b64decode(b64_data)
+                            except Exception:
+                                raw = None
+                        elif data.get("filename"):
+                            params = urllib.parse.urlencode({
+                                "filename": data["filename"], "subfolder": data.get("subfolder", ""),
+                                "type": data.get("type", "temp")})
+                            try:
+                                raw = await asyncio.to_thread(_http, f"/view?{params}", None, 30)
+                            except Exception:
+                                raw = None
+                        if raw:
+                            mime, media = v2.detect_media_mime(raw, data.get("mime") or data.get("mime_type"))
+                            meta = {"stage": "sampling", "node_type": stage or None,
+                                    "step": data.get("step"), "of": data.get("total"),
+                                    "message": "Preview"}
+                            if data.get("step") is not None and data.get("total"):
+                                meta["pct"] = min(100, max(0, round(int(data["step"]) / max(1, int(data["total"])) * 100)))
+                            reporter.submit(raw, mime_type=mime, media_type=media, meta=meta)
+                        continue
                     else:
                         continue
                     now = time.time()
@@ -1020,7 +1059,10 @@ async def _queue_and_wait(prompt, job):
     # handler would freeze the event loop and never see the stop signal.
     client_id = uuid.uuid4().hex
     ctx = {"prompt_id": None}
-    watcher = asyncio.ensure_future(_watch_progress(job, client_id, prompt, ctx))
+    reporter = v2.PreviewReporter(
+        lambda payload, force=False: runpod.serverless.progress_update(job, payload),
+        lambda filename, data: _emit_file(filename, data, job, [0]))
+    watcher = asyncio.ensure_future(_watch_progress(job, client_id, prompt, ctx, reporter))
     resp = json.loads(await asyncio.to_thread(
         _http, "/prompt", {"prompt": prompt, "client_id": client_id}, 60))
     ctx["prompt_id"] = prompt_id = resp["prompt_id"]
@@ -1445,9 +1487,15 @@ async def handler(job):
     # Panel pick wins over the config preset's unet needle AND any raw param.
     prompt = _swap_diffusion_model(prompt, inputs.get("diffusion_model"))
     prompt = _inject_loras(prompt, inputs.get("loras"))
-    # V2 preflight: fail fast on missing custom nodes / model files before the
-    # prompt is queued (skipped quietly when /object_info is unreachable).
-    v2.preflight_or_log(prompt, _http)
+    # V2 preflight + live preview injection — one /object_info fetch for both.
+    try:
+        obj_info = v2.fetch_object_info(_http)
+    except Exception as exc:
+        print(f"[handler] preflight skipped — /object_info unavailable: {exc}", flush=True)
+        obj_info = None
+    if obj_info is not None:
+        v2.preflight_validate(prompt, obj_info)
+    prompt = v2.inject_live_preview(prompt, inputs.get("live_preview"), obj_info)
     print(f"[handler] queuing prompt ({len(prompt)} nodes)", flush=True)
     started = time.time()
     comfy_log = Path("/workspace/comfy.log")

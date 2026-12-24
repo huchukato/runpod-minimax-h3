@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.8
+
+Live preview: `ModelPreviewOverrideKJ` + taehv (`taeh3.safetensors`) injected in-memory into the sampler chain (auto mode — grouped by model link, inputs built from object_info, non-destructive) and preview frames stream to the job status as throttled `preview` objects (keep-latest, 1/s, inline ≤512KB else S3 offload). Both ComfyUI binary ws frames and `kj_preview_override` events are captured. Config via `job.live_preview` ({enabled, mode, target_node_id, taehv_model, preview_frames, preview_fps, max_resolution}) — default auto, `enabled: false` opts out. ForgeHub's job card shows the video while it generates; cancel mid-job works as before.
+
 ## v1.3.7
 
 V2 media patching (ported from IVIAI, credited to Marcos Monteiro): `v2_patch.py` adds explicit `media_targets` bindings (`{"images": ["<node_id>:<widget>"]}` — uploads patch the declared nodes, NGContextImage included, instead of walking loaders in id order), `{{media:images[i]}}/{{media:video}}/{{media:audio}}` placeholders inside any string widget (timeline_data included), unfed-loader pruning (empty-value always; opt-in `prune_unfed_loaders` for job-fed graphs), and an `/object_info` preflight that fails the job with a clean message when the graph references missing custom nodes or model files. The inline `%date:` expansion moved to the shared module (identical behavior). Legacy sequential assignment stays the default — old jobs are unaffected.
