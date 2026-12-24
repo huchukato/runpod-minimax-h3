@@ -25,6 +25,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 | `MiniMaxH3-Singularity-R2VA.json` | Reference images → video + audio (Singularity fusion — up to 3 ref images + ref video) |
 | `MiniMaxH3-Make-Picture-Talk.json` | **Audio sync**: image + audio file → lip-synced talking video (H3 AudioSync) |
 | `MiniMaxH3-Picture-Talk-from-Typed-Words.json` | **Typed words**: image + text → talking video with generated voice — no audio file needed |
+| `MiniMaxH3-CharSheet.json` | **Turnaround sheet**: reference picture → one REF2VA orbit → stitched 6-view character sheet + orbit video |
 | `MiniMaxH3-Director-Native.json` | **Director**: character sheet + one idea per line → multi-scene storyboard with audio; auto-analyzes subject + expands ideas via built-in QwenVL |
 | `MiniMaxH3-Image-Txt2Img.json` | **H3-Image T2I**: text → still (6-step CFG-1, QwenVL enhancer presets, wildcards, native res up to 16MP) |
 | `MiniMaxH3-Image-Edit.json` | **H3-Image Edit**: source image(s) + instruction → edited still |
@@ -70,11 +71,12 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - **Typed Words** (`MiniMaxH3-Picture-Talk-from-Typed-Words.json`): `images` + `words` (spoken text), `voice`, `action`, `camera`, `sound` — each fills the `[TOKEN]` of the same name in the baked prompt template; `__wildcards__` in any of them are expanded by ForgeHub before dispatch
 - **H3-Image** (`MiniMaxH3-Image-Txt2Img.json` / `MiniMaxH3-Image-Edit.json`): `image_size` picks a native still resolution (`2048x2048`, `3840x2176`, `5472x3072`, …); Edit takes `images` as source; `enhance`/`vl_preset` drive the QwenVL caption expansion; output is a single image
 - **RelayVSR** (`RelayVSR-x2.json`): `video` = input clip (required); output is exactly 2x, frames/audio pass through — no prompt needed
+- **CharSheet** (`MiniMaxH3-CharSheet.json`): `images` = 1 reference picture; output is the stitched sheet image + the orbit video. Sampler widgets (steps, sampler, scheduler, `frame_indices`, `per_row`, `ref_image_size`) are patchable via `parameters` as `278:<widget>`; the ForgeHub card exposes them as form fields
 - `upscale` / `rife` — TensorRT post chain · `"action": "health"` — status + workflow list, no generation
 
 ## Custom nodes baked in
 
-`ComfyUI-VideoHelperSuite` · `ComfyUI-Easy-Use` · `ComfyUI-Impact-Pack` · `ComfyUI-Impact-Subpack` · `ComfyUI-QwenVL-Mod` · `ComfyUI-MiniMaxH3-Director-Enhanced` · `ComfyUI-RIFE-TensorRT-Auto` · `ComfyUI-Upscaler-TensorRT-Auto` · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-KJNodes`
+`ComfyUI-VideoHelperSuite` · `ComfyUI-Easy-Use` · `ComfyUI-Impact-Pack` · `ComfyUI-Impact-Subpack` · `ComfyUI-QwenVL-Mod` · `ComfyUI-MiniMaxH3-Director-Enhanced` · `ComfyUI-CharSheet` · `ComfyUI-RIFE-TensorRT-Auto` · `ComfyUI-Upscaler-TensorRT-Auto` · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-KJNodes`
 
 ## Companion stack
 
