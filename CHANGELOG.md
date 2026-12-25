@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.13
+
+Fix: `background_removal` was missing from the entrypoint's `extra_model_paths.yaml` — populate downloaded birefnet onto the volume but ComfyUI never saw the folder, so the CharSheet RMBG node failed preflight with "missing model".
+
 ## v1.3.12
 
 BiRefNet background removal model in the manifest — `background_removal/birefnet_v2_dis5k_bf16.safetensors` (Comfy-Org/BiRefNet-v2, ~600MB) auto-provisions on the endpoint, so the CharSheet workflow's RMBG input stage (cutout the reference before the orbit) runs server-side.
