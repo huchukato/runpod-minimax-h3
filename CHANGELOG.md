@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.12
+
+BiRefNet background removal model in the manifest — `background_removal/birefnet_v2_dis5k_bf16.safetensors` (Comfy-Org/BiRefNet-v2, ~600MB) auto-provisions on the endpoint, so the CharSheet workflow's RMBG input stage (cutout the reference before the orbit) runs server-side.
+
 ## v1.3.11
 
 ComfyUI-CharSheet v0.1.1 baked into the image — the `CharSheetTurnaround` node runs server-side, so the ForgeHub "MiniMaxH3-CharSheet" workflow (reference picture → one REF2VA orbit → stitched 6-view sheet + video) works on the endpoint.
