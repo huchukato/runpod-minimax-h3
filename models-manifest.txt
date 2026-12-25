@@ -31,3 +31,5 @@ tensorrt/upscaler	2xLexicaRRDBNet_fp16_1x3x256x256_2x3x512x512_2x3x2048x2048_10.
 # ── RelayVSR x2 video upscale (1-step DiT + Flash VAE) ──
 diffusion_models	relayvsr_x2_lightx2v_int8_convrot.safetensors	https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors
 vae	relayvsr_flash_vae_x2_fp32.safetensors	https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors
+# ── BiRefNet background removal (CharSheet workflow input prep) ──
+background_removal	birefnet_v2_dis5k_bf16.safetensors	https://huggingface.co/Comfy-Org/BiRefNet-v2/resolve/main/background_removal/birefnet_v2_dis5k_bf16.safetensors
