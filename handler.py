@@ -659,20 +659,38 @@ def _patch(prompt, job):
     # decoder output; rife=false rewires save.images to rife's own source.
     upscaler = next((n for n in prompt.values() if "upscaler_trt_model" in n.get("inputs", {})), None)
     rife = next((n for n in prompt.values() if "rife_trt_model" in n.get("inputs", {})), None)
-    saver = next((n for n in prompt.values()
-                  if isinstance(n.get("inputs", {}).get("images"), list)
-                  and n["inputs"]["images"]
-                  and rife is not None
-                  and n["inputs"]["images"][0] == next(k for k, v in prompt.items() if v is rife)), None) if rife else None
+    rife_id = next((k for k, v in prompt.items() if v is rife), None) if rife else None
+    def _frames_input(n):
+        return n.get("inputs", {}).get("video_frames") or n.get("inputs", {}).get("images")
+    saver_id = next((k for k, n in prompt.items()
+                     if rife_id is not None
+                     and isinstance(_frames_input(n), list)
+                     and _frames_input(n)
+                     and _frames_input(n)[0] == rife_id), None)
+    saver = prompt.get(saver_id) if saver_id else None
     if not job.get("upscale", True) and upscaler is not None and rife is not None:
         rife["inputs"]["frames"] = upscaler["inputs"]["images"]
     if not job.get("rife", True) and rife is not None and saver is not None:
-        saver["inputs"]["images"] = rife["inputs"]["frames"]
-        # The VHS saver bakes 48 (the RIFE'd rate) — halve it. The Director's
-        # CreateVideo takes fps as a LINK from the Director's own frame_rate
-        # output, which is already the pre-RIFE rate: leave it alone.
-        if "frame_rate" in saver["inputs"] and not isinstance(saver["inputs"]["frame_rate"], list):
-            saver["inputs"]["frame_rate"] = saver["inputs"]["frame_rate"] // int(rife["inputs"].get("multiplier", 2) or 2)
+        if "video_frames" in saver["inputs"]:
+            # Pixaroma 48fps save on raw frames would duplicate the 24fps save —
+            # drop the whole post branch (saver, rife, upscaler, model loaders)
+            upscaler_id = next((k for k, v in prompt.items() if v is upscaler), None)
+            drop = {saver_id, rife_id, upscaler_id}
+            for node in (upscaler, rife):
+                if node:
+                    for key in ("upscaler_trt_model", "rife_trt_model"):
+                        ref = node["inputs"].get(key)
+                        if isinstance(ref, list) and ref:
+                            drop.add(ref[0])
+            for k in drop:
+                prompt.pop(k, None)
+        else:
+            saver["inputs"]["images"] = rife["inputs"]["frames"]
+            # The VHS saver bakes 48 (the RIFE'd rate) — halve it. The Director's
+            # CreateVideo takes fps as a LINK from the Director's own frame_rate
+            # output, which is already the pre-RIFE rate: leave it alone.
+            if "frame_rate" in saver["inputs"] and not isinstance(saver["inputs"]["frame_rate"], list):
+                saver["inputs"]["frame_rate"] = saver["inputs"]["frame_rate"] // int(rife["inputs"].get("multiplier", 2) or 2)
     # Upscaler model / target overrides — the loader node feeds "upscaler_trt_model".
     upscaler_loader = next((n for n in prompt.values()
                             if n.get("class_type", "").endswith("LoadUpscalerTensorrtModel")), None)

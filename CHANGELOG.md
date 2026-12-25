@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.14
+
+MMH3 workflows drop VideoHelperSuite: video output is now saved by `PixaromaSaveVideo` (raw 24fps + RIFE'd 48fps as two separate mp4s). The post-processing detector now matches the saver's `video_frames` input (Pixaroma) besides `images` (VHS legacy — unmigrated workflows still work), and `rife=false` drops the entire post branch (saver, RIFE, upscaler, model loaders) instead of rewiring — the 48fps save on raw frames would just duplicate the 24fps one. `upscale=false` rewiring unchanged.
+
 ## v1.3.13
 
 Fix: `background_removal` was missing from the entrypoint's `extra_model_paths.yaml` — populate downloaded birefnet onto the volume but ComfyUI never saw the folder, so the CharSheet RMBG node failed preflight with "missing model".
