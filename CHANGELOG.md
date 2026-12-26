@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.1
+
+- ForgeEnhance mode now selectable via `post_processing` job param (passthrough / upscale / rife / upscale_rife); legacy `upscale`/`rife` bools still honored
+- Saver pruning keeps only the fps-matching PixaromaSaveVideo — the base-fps saver used to re-stamp RIFE'd frames at 24fps and desync audio (half-speed video)
+
 ## v1.4.0
 
 Forge workflows end-to-end — the whole MMH3 stack migrated to the Forge nodes:

@@ -508,20 +508,32 @@ def _patch(prompt, job):
     fe_id, fe = next(((k, n) for k, n in prompt.items()
                       if n.get("class_type") == "ForgeEnhance"), (None, None))
     if fe is not None:
-        up, rf = bool(job.get("upscale", True)), bool(job.get("rife", True))
-        fe["inputs"]["mode"] = ("Upscale + RIFE" if up and rf else
-                                "Upscale" if up else "RIFE" if rf else "Passthrough")
+        pp = job.get("post_processing")
+        if pp is not None:
+            pp = str(pp).rsplit(" - ", 1)[-1].strip()
+            mode = {"passthrough": "Passthrough", "upscale": "Upscale",
+                    "rife": "RIFE", "upscale_rife": "Upscale + RIFE"}.get(pp, "Upscale + RIFE")
+        else:
+            up, rf = bool(job.get("upscale", True)), bool(job.get("rife", True))
+            mode = ("Upscale + RIFE" if up and rf else
+                    "Upscale" if up else "RIFE" if rf else "Passthrough")
+        fe["inputs"]["mode"] = mode
+        rf = "RIFE" in mode
         if job.get("upscale_model"):
             fe["inputs"]["upscale_model"] = job["upscale_model"]
-        if not rf:
-            savers = [(nid, n.get("inputs", {}).get("fps")) for nid, n in prompt.items()
-                      if n.get("class_type") == "PixaromaSaveVideo"
-                      and isinstance((s := n.get("inputs", {}).get("video_frames")), list)
-                      and s and s[0] == fe_id]
-            base_fps = min((f for _, f in savers if isinstance(f, int)), default=24)
-            for nid, f in savers:
-                if isinstance(f, int) and f > base_fps:
-                    prompt.pop(nid)
+        # One ForgeEnhance output feeds every saver — the fps-mismatched saver
+        # just re-stamps the frames and desyncs audio, so keep only the saver
+        # whose fps matches the mode: multiplied fps while RIFE runs, base fps
+        # otherwise.
+        savers = [(nid, n.get("inputs", {}).get("fps")) for nid, n in prompt.items()
+                  if n.get("class_type") == "PixaromaSaveVideo"
+                  and isinstance((s := n.get("inputs", {}).get("video_frames")), list)
+                  and s and s[0] == fe_id]
+        fps_vals = [f for _, f in savers if isinstance(f, int)]
+        keep_fps = max(fps_vals) if rf else min(fps_vals, default=24)
+        for nid, f in savers:
+            if isinstance(f, int) and f != keep_fps:
+                prompt.pop(nid)
     # Output size: "1344x768" rewrites the size/latent state and syncs the
     # Qwen encoder's reference resolution to the long edge. The new Pixaroma
     # helper nodes (Sizes/Dropdown) replace the old PixaromaResolution node.
