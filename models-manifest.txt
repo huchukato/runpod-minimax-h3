@@ -15,21 +15,20 @@ vae_approx	taeh3.safetensors	https://raw.githubusercontent.com/madebyollin/taehv
 diffusion_models	minimax_h3_image_pruned_int8_convrot.safetensors	https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors
 vae	minimax_h3_image_vae_fp16.safetensors	https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors
 # ── LoRA style ──
-loras	h3_character_swap_v1.5.safetensors	https://huggingface.co/akatz-ai/MiniMax-H3-Character-Swap-LoRA/resolve/main/h3_character_swap_v1.5.safetensors
-loras	mmh3-cinematic-lora-v2.safetensors	https://huggingface.co/huchukato/garage/resolve/main/loras/mmh3/mmh3-cinematic-lora-v2.safetensors
 # ── RIFE ONNX source (engine auto-rebuild on GPU/TRT mismatch) ──
-onnx/rife	rife425_ensemble_False_scale_1_sim.onnx	https://huggingface.co/huchukato/garage/resolve/main/onnx/rife/rife425_ensemble_False_scale_1_sim.onnx
 # ── Ultralytics models ──
-ultralytics/bbox	face_yolov8m.pt	https://huggingface.co/huchukato/garage/resolve/main/ultralytics/bbox/face_yolov8m.pt
-sams	sam_vit_b_01ec64.pth	https://huggingface.co/huchukato/garage/resolve/main/sams/sam_vit_b_01ec64.pth
 # ── LLM/GGUF ──
 LLM/GGUF	qwen35-9b-heretic-forge-Q6_K.gguf	https://huggingface.co/huchukato/qwen35-9b-heretic-forge-GGUF/resolve/main/qwen35-9b-heretic-forge-Q6_K.gguf
 LLM/GGUF	mmproj-BF16.gguf	https://huggingface.co/huchukato/qwen35-9b-heretic-forge-GGUF/resolve/main/mmproj-BF16.gguf
 # ── Prebuilt TensorRT engines ──
-tensorrt/rife	rife425_ensemble_False_scale_1_sim_fp16_large_1x3x720x720_1x3x1440x1440_1x3x1920x1920_10.15.1.29.trt	https://huggingface.co/huchukato/garage/resolve/main/tensorrt/rife/rife425_ensemble_False_scale_1_sim_fp16_large_1x3x720x720_1x3x1440x1440_1x3x1920x1920_10.15.1.29.trt
-tensorrt/upscaler	2xLexicaRRDBNet_fp16_1x3x256x256_2x3x512x512_2x3x2048x2048_10.15.1.29.trt	https://huggingface.co/huchukato/garage/resolve/main/tensorrt/upscaler/2xLexicaRRDBNet_fp16_1x3x256x256_2x3x512x512_2x3x2048x2048_10.15.1.29.trt
 # ── RelayVSR x2 video upscale (1-step DiT + Flash VAE) ──
 diffusion_models	relayvsr_x2_lightx2v_int8_convrot.safetensors	https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors
 vae	relayvsr_flash_vae_x2_fp32.safetensors	https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors
+# ── Forge enhance chain (upscale + RIFE interpolation) ──
+upscale_models	4xUltrasharp_4xUltrasharpV10.pth	https://huggingface.co/huchukato/garage/resolve/main/upscale_models/4xUltrasharp_4xUltrasharpV10.pth
+frame_interpolation	rife_v4.26.safetensors	https://huggingface.co/Comfy-Org/Frame-Interpolation/resolve/main/frame_interpolation/rife_v4.26.safetensors
+# ── SAM3.1 multiplex (Forge Detailer) + Pony checkpoint ──
+checkpoints	sam3.1_multiplex_fp16.safetensors	https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors
+checkpoints	pimpmypony_pmpReforged.safetensors	https://huggingface.co/huchukato/garage/resolve/main/checkpoints/pmp/pimpmypony_pmpReforged.safetensors
 # ── BiRefNet background removal (CharSheet workflow input prep) ──
 background_removal	birefnet_v2_dis5k_bf16.safetensors	https://huggingface.co/Comfy-Org/BiRefNet-v2/resolve/main/background_removal/birefnet_v2_dis5k_bf16.safetensors

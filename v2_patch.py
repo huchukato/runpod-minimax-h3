@@ -396,7 +396,30 @@ def inject_live_preview(
     node class is missing (image workers, KJNodes not installed) or disabled.
     """
     cloned = copy.deepcopy(prompt)
-    if isinstance(live_preview_cfg, dict) and live_preview_cfg.get("enabled") is False:
+    enabled = live_preview_cfg if isinstance(live_preview_cfg, bool) else (
+        (live_preview_cfg or {}).get("enabled", True))
+    ng_ids = [nid for nid, n in cloned.items()
+              if n.get("class_type") == "NGH3Preview"]
+    if ng_ids:
+        if enabled is False:
+            # Bypass: rewire the preview's consumers to its model source.
+            for nid in ng_ids:
+                src_link = cloned[nid].get("inputs", {}).get("model")
+                for n in cloned.values():
+                    for k, v in n.get("inputs", {}).items():
+                        if isinstance(v, list) and v and v[0] == nid:
+                            n["inputs"][k] = src_link
+                del cloned[nid]
+            return cloned
+        for nid in ng_ids:
+            inp = cloned[nid].setdefault("inputs", {})
+            cfg = live_preview_cfg if isinstance(live_preview_cfg, dict) else {}
+            if cfg.get("preview_fps"):
+                inp["preview_fps"] = cfg["preview_fps"]
+            if cfg.get("max_resolution"):
+                inp["max_resolution"] = cfg["max_resolution"]
+        return cloned
+    if enabled is False:
         return cloned
     mode = str((live_preview_cfg or {}).get("mode") or "auto").strip().lower()
     if mode not in ("auto", "video_kj"):

@@ -12,7 +12,7 @@ Job input:
     "camera_tag": "[ORBIT]",                       # optional
     "seconds":  6,                                 # optional duration override
     "images":   ["https://... or base64"],         # optional, fills LoadImage nodes in id order
-    "video":    "https://... or base64"            # optional, fills VHS_LoadVideo
+    "video":    "https://... or base64"            # optional, fills the video loader
   }
 """
 
@@ -70,20 +70,17 @@ MINIMAX_CONFIGS = {
     "prism_dmad_fl2va_r2va": {"unet": "PRISM_DMAD_PDMD_int8", "steps": 8, "sampler": "euler", "scheduler": "beta57",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
     # TriPRISM dmad_pdmd (Sulphur-3 x 10Eros x Singularity V2 + DMAD/PDMD + Realism baked):
     # the semi-real look, strongest on character-sheet refs. 8 steps, lcm/beta57
-    # (recommended combo for the TriPRISM distilled merges, v1.2.0)
     "triprism_dmad_fl2va_r2va": {"unet": "TriPRISM_dmad",  "steps": 8, "sampler": "lcm", "scheduler": "beta57",   "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None, "sigma_off": True},
-    # 10Eros beta7 fix1: FL2VA base, 8-step turbo integrated, euler/simple, shift 12/3
-    "10eros_fl2va_turbo": {"unet": "beta7_fix1",  "steps": 8, "sampler": "euler", "scheduler": "simple", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
-    # TriPRISM dmad_pdmd (DMAD+PDMD + Realism baked): FL2VA backbone, 8 steps, lcm/beta57, shift 12/3
     "triprism_fl2va":     {"unet": "TriPRISM_dmad",   "steps": 8, "sampler": "lcm", "scheduler": "beta57", "shift_video": 12.0, "shift_audio": 3.0, "lora": None, "tau": None},
 }
 
-# Legacy preset names (pre-TriPRISM models) — aliases so clients still sending
+# Legacy preset names (pre-PRISM models) — aliases so clients still sending
 # stale synced workflows keep working after the model swap.
 CONFIG_ALIASES = {
     "turbofusion_r2va": "prism_dmad_fl2va_r2va",
     "prism_r2va_turbo": "prism_dmad_fl2va_r2va",
-    "hybrid_fl2va_r2va_turbo": "triprism_fl2va",
+    "hybrid_fl2va_r2va_turbo": "prism_dmad_fl2va_r2va",
+    "10eros_fl2va_turbo": "prism_dmad_fl2va_r2va",
 }
 
 
@@ -235,139 +232,11 @@ def _load_workflow(name):
     return wf
 
 
-def _comfy_route(path, payload, timeout=300):
-    """POST to a ComfyUI HTTP route and return the JSON body, or {} on any failure.
-
-    Used for the Director's QwenVL routes (analyze/enhance) — they run inside the
-    ComfyUI process this handler booted, so localhost is all it takes. A route that
-    is missing (older image without the Director node) degrades to {} and the
-    caller falls back to the raw text.
-    """
-    try:
-        return json.loads(_http(path, payload, timeout=timeout))
-    except Exception as exc:
-        print(f"[handler] {path} failed: {exc}", flush=True)
-        return {}
-
-
-def _job_style_text(job):
-    """The form's Video style option rides as a job field: the "[TAG] - " prefix
-    strips off the same way the prompt-prepend path does."""
-    style_raw = str(job.get("style") or "").strip()
-    return re.sub(r"^\[[^\]]*\]\s*-\s*", "", style_raw) if style_raw and style_raw != "None" else ""
-
-
-def _director_timeline(job):
-    """Build the Director's timeline_data from the ForgeHub form, or None.
-
-    The form gives the charsheet (images[0]), the segment ideas one per line in
-    `prompt`, an optional style prose in `global_prompt`, and `seconds` split evenly
-    across the ideas. The subject description comes from the form or is auto-generated
-    by the Analyze route; each idea is then expanded by the Enhance route — the same
-    built-in QwenVL the canvas buttons use — when `enhance` is on (default).
-
-    The charsheet travels INSIDE the timeline (subjects[0].images as b64) — the
-    Director's API graph has no LoadImage; that is how load_ref_image_tensors reads it.
-    """
-    ideas = [l.strip() for l in str(job.get("prompt") or "").splitlines() if l.strip()]
-    if not ideas:
-        return None
-
-    char_b64 = ""
-    images = job.get("images") or []
-    if images:
-        raw = _media_bytes(images[0])
-        if raw:
-            char_b64 = base64.b64encode(raw).decode()
-
-    # The resolved style text opens the global prompt — the enhance's style
-    # context and the compiled prompt's first lines carry it.
-    global_prompt = "\n".join(x for x in (_job_style_text(job), str(job.get("global_prompt") or "")) if x.strip())
-
-    seconds = int(job.get("seconds") or 10)
-    per = max(1, round(seconds / len(ideas)))
-
-    subject_desc = (job.get("subject_description") or "").strip()
-    retention = ""
-    if not subject_desc and char_b64:
-        res = _comfy_route("/minimax_director/analyze_character", {
-            "image_b64": char_b64, "char_index": 0, "kind": "person",
-            "provider": "qwenvl", "base_url": "", "model": "",
-        })
-        if res.get("status") == "success":
-            subject_desc = res.get("description") or ""
-            retention = res.get("retention_note") or ""
-
-    fps = 24
-    segments = []
-    cursor = 0
-    for idea in ideas:
-        text = idea
-        if job.get("enhance", True) and char_b64:
-            res = _comfy_route("/minimax_director/enhance_segment", {
-                "image_b64": char_b64, "segment_text": idea,
-                "global_prompt": global_prompt,
-                "provider": "qwenvl", "base_url": "", "model": "",
-            })
-            if res.get("status") == "success" and (res.get("text") or "").strip():
-                text = res["text"].strip()
-        segments.append({
-            "id": uuid.uuid4().hex, "start": cursor * fps, "length": per * fps,
-            "prompt": text, "type": "text", "isEndFrame": False,
-        })
-        cursor += per
-
-    total = cursor * fps
-    ref_raw = str(job.get("reference_mode") or "REF2VA")
-    ref_mode = "OFF" if ref_raw.strip().lower().startswith("off") else "REF2VA"
-    tdata = {
-        "mainTrackEnabled": True, "audioTrackEnabled": True, "motionTrackEnabled": True,
-        "propHeight": 90, "globalPropHeight": 126,
-        "showFilenames": False, "showPromptZones": True,
-        "overrideAudio": False, "inpaint_audio": True,
-        "global_prompt": global_prompt,
-        "retake_global_prompt": "",
-        "overall_soundscape": job.get("overall_soundscape") or "",
-        "non_diegetic_music": job.get("non_diegetic_music") or "",
-        "prompt_override": "", "prompt_override_on": False,
-        "retakeMode": False, "retakeStart": 0, "retakeLength": 0,
-        "retakePrompt": "", "retakeStrength": 1, "retakeVideo": None,
-        "normalStartFrame": 0, "normalDurationFrames": total,
-        "reference_mode": ref_mode, "prompt_format": "minimax",
-        "analyzeProvider": "qwenvl", "analyzeBaseUrl": "", "analyzeModel": "",
-        "summary": job.get("summary") or "", "task_type_override": "",
-        "subjectSlotCount": 1,
-        "subjects": [{
-            "description": subject_desc, "retentionNote": retention,
-            "images": ([{"b64": char_b64}] if char_b64 else []),
-        }],
-        "segments": segments, "motionSegments": [], "audioSegments": [],
-    }
-    return json.dumps(tdata), total
-
-
 def _patch(prompt, job):
-    director_nodes = [n for n in prompt.values()
-                      if n.get("class_type") == "MiniMaxH3DirectorCS"]
-    # Two Director flows: Native (the timeline owns the text — build it from the
-    # form) and Storyboard (the in-graph QwenVL feeds external_prompt and the refs
-    # ride the ref_images socket — the existing heuristics cover it; only the
-    # window follows `seconds`). Injecting a timeline into the Storyboard would
-    # double the references (subject b64 + socket), so it gets window-only.
-    native_director = any(
-        not isinstance(n.get("inputs", {}).get("external_prompt"), list)
-        for n in director_nodes)
-    director = _director_timeline(job) if native_director else None
-    director_tdata, director_total = director if director else (None, 0)
-    # The Director graphs carry their own two unets; the config preset's unet
-    # needle would rewrite both to one model — keep the preset's sampler/LoRA
-    # parts but blind the needle.
     # Meta selects may send pretty-tagged values ("[PRISM DMAD FL2VA R2VA] - prism_dmad_fl2va_r2va")
     # — strip the display tag before the lookup; plain keys still resolve directly.
     req = re.sub(r"^\[[^\]]*\]\s*-\s*", "", str(job.get("config") or "")) or None
     cfg = req and (MINIMAX_CONFIGS.get(req) or MINIMAX_CONFIGS.get(CONFIG_ALIASES.get(req)))
-    if director_nodes and cfg:
-        cfg = {**cfg, "unet": None}
     base = re.sub(r"[^\w.-]+", "-", str(job.get("job_name") or f"job_{uuid.uuid4().hex[:8]}")).strip("-")
     images = [_upload(f"{base}_{i}.png", _media_bytes(v)) for i, v in enumerate(job.get("images") or [])]
     video_name = None
@@ -441,46 +310,25 @@ def _patch(prompt, job):
                         inp.pop("LoadImagePixState", None)
                 img_idx += 1
         elif "LoadVideo" in ct and video_name and "video" not in bound_kinds:
-            # core LoadVideo takes "file"; VHS_LoadVideo takes "video"
+            # core LoadVideo takes "file"; VHS_/Pixaroma loaders take "video"
             inp["file" if ct == "LoadVideo" else "video"] = video_name
-        if ct == "MiniMaxH3DirectorCS" and director_nodes:
-            # Native: inject the form-built timeline. Storyboard: leave the baked
-            # one (its refs come from the socket). Either way the window follows
-            # the timeline's total, or `seconds` when no timeline was built.
-            if director_tdata is not None:
-                inp["timeline_data"] = director_tdata
-            total = director_total or (int(job["seconds"]) * 24 if job.get("seconds") else 0)
-            if total:
-                for wkey, val in (("start_frame", 0), ("end_frame", total),
-                                  ("duration_frames", total),
-                                  ("start_second", 0), ("duration_seconds", total / 24)):
-                    if wkey in inp:
-                        inp[wkey] = val
-            if director_tdata is not None:
-                continue
-        if director_tdata is None and job.get("prompt") is not None and "prompt" in inp and not isinstance(inp["prompt"], list):
+        if job.get("prompt") is not None and "prompt" in inp and not isinstance(inp["prompt"], list):
             inp["prompt"] = job["prompt"]
-        if director_tdata is None and job.get("prompt") is not None and ct == "WildcardProcessor":
+        if job.get("prompt") is not None and ct == "WildcardProcessor":
             inp["text"] = job["prompt"]
             inp["populated_text"] = job["prompt"]
-        if director_tdata is None and job.get("prompt") is not None and ct == "PrimitiveStringMultiline" \
+        if job.get("prompt") is not None and ct == "PrimitiveStringMultiline" \
                 and "value" in inp and not isinstance(inp.get("value"), list):
             inp["value"] = job["prompt"]
-        if director_tdata is None and job.get("camera_tag") and "camera_tag" in inp:
+        if job.get("camera_tag") and "camera_tag" in inp:
             inp["camera_tag"] = job["camera_tag"]
-        if director_tdata is None and job.get("vl_preset"):
+        if job.get("vl_preset"):
             for wkey in ("preset_prompt", "enhancement_style"):
                 if wkey in inp:
                     inp[wkey] = job["vl_preset"]
-        if director_tdata is None and "passthrough" in inp:
+        if "passthrough" in inp:
             inp["passthrough"] = job.get("enhance") is False
-        # Storyboard: the QwenVL feeds external_prompt, so the style directive
-        # cannot ride the global prompt — a StringConcatenate node prepends it
-        # verbatim to the compiled prompt instead of letting the VLM weave it in.
-        if director_nodes and director_tdata is None and ct == "StringConcatenate" \
-                and "string_a" in inp and not isinstance(inp["string_a"], list):
-            inp["string_a"] = _job_style_text(job)
-        if director_tdata is None and job.get("seconds"):
+        if job.get("seconds"):
             sec = int(job["seconds"])
             if "duration" in inp:
                 inp["duration"] = f"{sec}s"
@@ -654,50 +502,26 @@ def _patch(prompt, job):
                 for k, v in n.get("inputs", {}).items():
                     if isinstance(v, list) and v and v[0] == drop_lora:
                         n["inputs"][k] = src
-    # Post-processing toggles: the graph chain is  save.images <- rife.frames
-    # <- upscale.images <- VAEDecode.  upscale=false rewires rife.frames to the
-    # decoder output; rife=false rewires save.images to rife's own source.
-    upscaler = next((n for n in prompt.values() if "upscaler_trt_model" in n.get("inputs", {})), None)
-    rife = next((n for n in prompt.values() if "rife_trt_model" in n.get("inputs", {})), None)
-    rife_id = next((k for k, v in prompt.items() if v is rife), None) if rife else None
-    def _frames_input(n):
-        return n.get("inputs", {}).get("video_frames") or n.get("inputs", {}).get("images")
-    saver_id = next((k for k, n in prompt.items()
-                     if rife_id is not None
-                     and isinstance(_frames_input(n), list)
-                     and _frames_input(n)
-                     and _frames_input(n)[0] == rife_id), None)
-    saver = prompt.get(saver_id) if saver_id else None
-    if not job.get("upscale", True) and upscaler is not None and rife is not None:
-        rife["inputs"]["frames"] = upscaler["inputs"]["images"]
-    if not job.get("rife", True) and rife is not None and saver is not None:
-        if "video_frames" in saver["inputs"]:
-            # Pixaroma 48fps save on raw frames would duplicate the 24fps save —
-            # drop the whole post branch (saver, rife, upscaler, model loaders)
-            upscaler_id = next((k for k, v in prompt.items() if v is upscaler), None)
-            drop = {saver_id, rife_id, upscaler_id}
-            for node in (upscaler, rife):
-                if node:
-                    for key in ("upscaler_trt_model", "rife_trt_model"):
-                        ref = node["inputs"].get(key)
-                        if isinstance(ref, list) and ref:
-                            drop.add(ref[0])
-            for k in drop:
-                prompt.pop(k, None)
-        else:
-            saver["inputs"]["images"] = rife["inputs"]["frames"]
-            # The VHS saver bakes 48 (the RIFE'd rate) — halve it. The Director's
-            # CreateVideo takes fps as a LINK from the Director's own frame_rate
-            # output, which is already the pre-RIFE rate: leave it alone.
-            if "frame_rate" in saver["inputs"] and not isinstance(saver["inputs"]["frame_rate"], list):
-                saver["inputs"]["frame_rate"] = saver["inputs"]["frame_rate"] // int(rife["inputs"].get("multiplier", 2) or 2)
-    # Upscaler model / target overrides — the loader node feeds "upscaler_trt_model".
-    upscaler_loader = next((n for n in prompt.values()
-                            if n.get("class_type", "").endswith("LoadUpscalerTensorrtModel")), None)
-    if upscaler_loader is not None and job.get("upscale_model"):
-        upscaler_loader["inputs"]["model"] = job["upscale_model"]
-    if upscaler is not None and job.get("upscale_target"):
-        upscaler["inputs"]["resize_to"] = job["upscale_target"]
+    # Post-processing toggles: Forge WFs run the decoded frames through one
+    # ForgeEnhance node (upscale → RIFE) feeding the PixaromaSaveVideo nodes —
+    # the fps-multiplied saver only makes sense while RIFE runs.
+    fe_id, fe = next(((k, n) for k, n in prompt.items()
+                      if n.get("class_type") == "ForgeEnhance"), (None, None))
+    if fe is not None:
+        up, rf = bool(job.get("upscale", True)), bool(job.get("rife", True))
+        fe["inputs"]["mode"] = ("Upscale + RIFE" if up and rf else
+                                "Upscale" if up else "RIFE" if rf else "Passthrough")
+        if job.get("upscale_model"):
+            fe["inputs"]["upscale_model"] = job["upscale_model"]
+        if not rf:
+            savers = [(nid, n.get("inputs", {}).get("fps")) for nid, n in prompt.items()
+                      if n.get("class_type") == "PixaromaSaveVideo"
+                      and isinstance((s := n.get("inputs", {}).get("video_frames")), list)
+                      and s and s[0] == fe_id]
+            base_fps = min((f for _, f in savers if isinstance(f, int)), default=24)
+            for nid, f in savers:
+                if isinstance(f, int) and f > base_fps:
+                    prompt.pop(nid)
     # Output size: "1344x768" rewrites the size/latent state and syncs the
     # Qwen encoder's reference resolution to the long edge. The new Pixaroma
     # helper nodes (Sizes/Dropdown) replace the old PixaromaResolution node.
@@ -710,14 +534,8 @@ def _patch(prompt, job):
         res = prompt[nid].get("inputs", {}).get("resolution")
         if isinstance(res, list) and res and str(res[0]) in prompt:
             dropdown_ids.add(str(res[0]))
+    # "auto" size: the PVR keeps its baked behavior (use_image_aspect drives it).
     job_size_raw = str(job.get("video_size") or job.get("image_size") or "")
-    if job_size_raw.strip().lower().startswith("auto"):
-        # "auto": the PVR keeps its baked behavior (use_image_aspect drives it);
-        # the Director's canvas derives from the first timeline image (0x0).
-        for node in prompt.values():
-            if node.get("class_type") == "MiniMaxH3DirectorCS":
-                inp = node.setdefault("inputs", {})
-                inp["custom_width"], inp["custom_height"] = 0, 0
     m = re.match(r"(\d+)\s*x\s*(\d+)", job_size_raw)
     if m:
         w, h = int(m.group(1)), int(m.group(2))
@@ -761,9 +579,6 @@ def _patch(prompt, job):
                     inp["DropdownState"] = json.dumps(state)
             elif ct.startswith("TextEncodeQwenImage21") and isinstance(inp.get("resolution"), int):
                 inp["resolution"] = max(w, h)
-            elif ct == "MiniMaxH3DirectorCS":
-                # the Director's own canvas: custom_width/height are its size widgets
-                inp["custom_width"], inp["custom_height"] = w, h
             elif ct == "NGH3Director":
                 inp["width"], inp["height"] = w, h
             elif ct == "ComfyUI-PerfectVideoResolution":
@@ -814,8 +629,8 @@ def _patch(prompt, job):
             if isinstance(inp.get(skey), int) and not isinstance(inp.get(skey), bool):
                 inp[skey] = node_seed
     # %date:fmt% tokens are resolved by the ComfyUI frontend only for widget
-    # values — an API-format prompt reaches the nodes literally (VHS then saves
-    # the raw token into the filename and /view 404s). Expand here with the
+    # values — an API-format prompt reaches the nodes literally (the saver
+    # then writes the raw token into the filename and /view 404s). Expand here with the
     # same field codes as Pixaroma's _expand_date_tokens.
     v2.replace_media_placeholders(prompt, images, video_name, audio_name)
     v2.prune_unfed_loaders(prompt, images, video_name, audio_name,
@@ -963,12 +778,25 @@ def _director_plan(job):
 
 
 def _apply_node_params(prompt, params):
-    """Apply generic {node_id:widget} patches, after the MMH3 presets."""
+    """Apply generic {node_id:widget} patches, after the MMH3 presets.
+    A "state.inner" widget patches inside a Pixaroma *State JSON blob."""
     for key, value in (params or {}).items():
         node_id, _, widget = key.rpartition(":")
         node = prompt.get(node_id)
-        if isinstance(node, dict) and widget:
-            node.setdefault("inputs", {})[widget] = value
+        if not (isinstance(node, dict) and widget):
+            continue
+        inp = node.setdefault("inputs", {})
+        state_key, _, inner = widget.partition(".")
+        if inner:
+            try:
+                state = json.loads(inp.get(state_key) or "{}")
+            except Exception:
+                state = {}
+            if isinstance(state, dict):
+                state[inner] = value
+                inp[state_key] = json.dumps(state)
+            continue
+        inp[widget] = value
     return prompt
 
 

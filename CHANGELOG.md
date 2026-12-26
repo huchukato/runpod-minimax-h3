@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.4.0
+
+Forge workflows end-to-end — the whole MMH3 stack migrated to the Forge nodes:
+
+- **Workflows**: T2VA / I2VA / FL2VA / Singularity-R2VA / Director-NG-R2VA / Image-T2I / Image-Edit / CharSheet / RelayVSR-Upscale-x2 (renamed from RelayVSR-x2-MiniMaxH3). Picture-Talk and Director-Legacy retired.
+- **Post chain**: TRT upscaler+RIFE nodes → single `ForgeEnhance` (RelayVSR x2 diffusion upscale + RIFE v4.26 48fps). `upscale`/`rife` job flags now map to its `mode`; with RIFE off the fps-multiplied saver is dropped instead of double-speeding the output.
+- **Model presets**: `prism_dmad_fl2va_r2va` + `triprism_dmad_fl2va_r2va` (TriPRISM stays on serverless volumes); `10eros`/`hybrid`/legacy names resolve to PRISM via aliases.
+- **Live preview**: baked `NGH3Preview` nodes are first-class — `live_preview:false` bypasses them, `{preview_fps, max_resolution}` tune them; `ModelPreviewOverrideKJ` stays as fallback for graphs without NGH3.
+- **Node params**: `state.inner` dot-paths patch inside Pixaroma `*State` JSON blobs (e.g. `206:SaveVideoState.format`).
+- **Manifest**: +`sam3.1_multiplex_fp16`, `4xUltrasharp`, `rife_v4.26`, `pimpmypony_pmpReforged`; −TRT engines, onnx/rife, ultralytics bbox, sams, old H3 LoRAs (all moved to `models-deprecated.txt` for volume GC).
+- **Image**: dropped VHS, Easy-Use, Impact-Pack/Subpack, KJNodes, *-TensorRT-Auto, Civicomfy-era leftovers; added `ComfyUI-ForgePack`; entrypoint lost the SAM `weights_only` patch, the TRT-engine volume redirect and gained the `frame_interpolation` model path.
+
 ## v1.3.14
 
 MMH3 workflows drop VideoHelperSuite: video output is now saved by `PixaromaSaveVideo` (raw 24fps + RIFE'd 48fps as two separate mp4s). The post-processing detector now matches the saver's `video_frames` input (Pixaroma) besides `images` (VHS legacy — unmigrated workflows still work), and `rife=false` drops the entire post branch (saver, RIFE, upscaler, model loaders) instead of rewiring — the 48fps save on raw frames would just duplicate the 24fps one. `upscale=false` rewiring unchanged.

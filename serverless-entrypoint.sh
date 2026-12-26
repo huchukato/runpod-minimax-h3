@@ -50,13 +50,8 @@ runpod_volume:
   sams: sams
   upscale_models: upscale_models
   background_removal: background_removal
+  frame_interpolation: frame_interpolation
 YAML
-
-    # sam_vit_b_01ec64.pth is a legacy-tar checkpoint — PyTorch >= 2.6 defaults
-    # torch.load to weights_only=True which rejects it. Impact Pack's SAMLoader
-    # calls segment_anything.build_sam → torch.load(f) with no override, so patch
-    # the lib in place (baked /opt copy and venv both covered by the find roots).
-    find /usr /opt -name build_sam.py -exec sed -i 's|torch\.load(f)|torch.load(f, weights_only=False)|' {} +
 
     # Auto-populate the network volume on first boot (models-manifest.txt).
     # Concurrent cold workers serialize on a flock inside populate-volume.sh;
@@ -65,17 +60,6 @@ YAML
         /opt/serverless/populate-volume.sh || echo "entrypoint: volume populate failed — jobs may error on missing models" >&2
     fi
 
-    # TensorRT engines: the *-TensorRT-Auto nodes compile engines lazily on first
-    # use under models/tensorrt/ — which lives on ephemeral container disk, so
-    # every cold worker would rebuild them (minutes). Redirect to the network
-    # volume so the build happens once ever. Caveat: engines are arch-specific —
-    # safe because the endpoint is pinned to one GPU pool (BLACKWELL_96).
-    if [ -d /runpod-volume ]; then
-        mkdir -p /runpod-volume/models/tensorrt "$COMFYUI_DIR/models"
-        dest="$COMFYUI_DIR/models/tensorrt"
-        [ -d "$dest" ] && [ ! -L "$dest" ] && rm -rf "$dest"
-        ln -sfn /runpod-volume/models/tensorrt "$dest"
-    fi
 ) &
 
 exec python3 /opt/serverless/handler.py

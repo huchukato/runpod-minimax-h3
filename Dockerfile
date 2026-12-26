@@ -27,27 +27,20 @@ RUN dl() { \
     git clone --depth 1 --branch "$branch" "https://github.com/$user/$repo.git" "/opt/comfyui-baked/custom_nodes/$dir"; \
   } && \
     cd /opt/comfyui-baked/custom_nodes && \
-    dl Kosinkadink ComfyUI-VideoHelperSuite main ComfyUI-VideoHelperSuite && \
-    dl yolain ComfyUI-Easy-Use main ComfyUI-Easy-Use && \
     dl huchukato ComfyUI-QwenVL-Mod main ComfyUI-QwenVL-Mod && \
-    dl huchukato ComfyUI-RIFE-TensorRT-Auto master ComfyUI-RIFE-TensorRT-Auto && \
-    dl huchukato ComfyUI-Upscaler-TensorRT-Auto master ComfyUI-Upscaler-TensorRT-Auto && \
+    dl huchukato ComfyUI-ForgePack main ComfyUI-ForgePack && \
     dl huchukato ComfyUI-TagForge v2.3.0 ComfyUI-TagForge && \
     dl huchukato ComfyUI-PerfectVideoResolution master ComfyUI-PerfectVideoResolution && \
     dl huchukato ComfyUI-MiniMaxH3-Director-Enhanced main ComfyUI-MiniMaxH3-Director-Enhanced && \
     dl huchukato ComfyUI-CharSheet v0.1.1 ComfyUI-CharSheet && \
     dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
-    dl kijai ComfyUI-KJNodes main ComfyUI-KJNodes && \
-    dl ltdrdata ComfyUI-Impact-Pack Main ComfyUI-Impact-Pack && \
-    dl ltdrdata ComfyUI-Impact-Subpack main ComfyUI-Impact-Subpack && \
     dl huchukato ComfyUI-HuggingFace main ComfyUI-HuggingFace
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Requirements + runpod serverless SDK
 # ──────────────────────────────────────────────────────────────────────────────
-# libgl1/libglib2.0-0: opencv-python (VideoHelperSuite) fails to import without
-# them → the whole pack never registers → missing_node_type on VHS_* nodes.
+# libgl1/libglib2.0-0: opencv-python fails to import without them.
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
