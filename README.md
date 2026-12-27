@@ -63,7 +63,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 ```
 
 - `config` presets — `prism_dmad_fl2va_r2va` or `triprism_dmad_fl2va_r2va` — swap DiT/sampler/shift (legacy names still accepted as aliases)
-- `upscale` / `rife` — the ForgeEnhance post chain maps to its `mode`: both on → "Upscale + RIFE" (RelayVSR x2 then 48fps), one on → "Upscale"/"RIFE", both off → "Passthrough". With RIFE off the fps-multiplied saver is dropped (it would only double the speed)
+- `post_processing` — `passthrough` / `upscale` (RelayVSR x2) / `rife` (48fps interp) / `upscale_rife` — the ForgeEnhance node mode; legacy `upscale`/`rife` bools still honored. With RIFE off the fps-multiplied saver is dropped (it would only double the speed)
 - `image_size` / `video_size` — `auto` (PVR follows the input) or explicit `WxH` (`1344x768`, `1184x864`, …)
 - `enhance` / `vl_preset` — QwenVL caption expansion; `enhance: false` flips the node's `passthrough`
 - `seed`, `live_preview` — per-job seed; live preview rides the baked `NGH3Preview` node (disabling bypasses it)
