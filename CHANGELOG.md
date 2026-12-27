@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.2
+
+- Prompt-trace label renamed to "Qwen Forge Prompt" (was "Final prompt (QwenVL)")
+
 ## v1.4.1
 
 - ForgeEnhance mode now selectable via `post_processing` job param (passthrough / upscale / rife / upscale_rife); legacy `upscale`/`rife` bools still honored
