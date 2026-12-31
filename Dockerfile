@@ -29,10 +29,10 @@ RUN dl() { \
     cd /opt/comfyui-baked/custom_nodes && \
     dl huchukato ComfyUI-QwenVL-Mod main ComfyUI-QwenVL-Mod && \
     dl huchukato ComfyUI-ForgePack main ComfyUI-ForgePack && \
-    dl huchukato ComfyUI-TagForge v2.3.0 ComfyUI-TagForge && \
+    dl huchukato ComfyUI-TagForge main ComfyUI-TagForge && \
     dl huchukato ComfyUI-PerfectVideoResolution master ComfyUI-PerfectVideoResolution && \
     dl huchukato ComfyUI-MiniMaxH3-Director-Enhanced main ComfyUI-MiniMaxH3-Director-Enhanced && \
-    dl huchukato ComfyUI-CharSheet v0.1.1 ComfyUI-CharSheet && \
+    dl huchukato ComfyUI-CharSheet master ComfyUI-CharSheet && \
     dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
     dl huchukato ComfyUI-HuggingFace main ComfyUI-HuggingFace
 
