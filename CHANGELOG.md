@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.3
+
+- `/api/view` prefixed endpoints (unprefixed `/view` is deprecated upstream)
+
 ## v1.4.2
 
 - Prompt-trace label renamed to "Qwen Forge Prompt" (was "Final prompt (QwenVL)")

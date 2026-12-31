@@ -883,7 +883,7 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                                 "filename": data["filename"], "subfolder": data.get("subfolder", ""),
                                 "type": data.get("type", "temp")})
                             try:
-                                raw = await asyncio.to_thread(_http, f"/view?{params}", None, 30)
+                                raw = await asyncio.to_thread(_http, f"/api/view?{params}", None, 30)
                             except Exception:
                                 raw = None
                         if raw:
@@ -1047,7 +1047,7 @@ def _collect_outputs(history_entry, prompt, job, inline_used):
                     "subfolder": item.get("subfolder", ""),
                     "type": item.get("type", "output"),
                 })
-                data = _http(f"/view?{params}", timeout=300)
+                data = _http(f"/api/view?{params}", timeout=300)
                 out.append(_emit_file(item["filename"], data, job, inline_used))
         src = (prompt or {}).get(node_id, {}).get("inputs", {}).get("source")
         if not isinstance(src, list):  # only ShowText-style nodes carry live text
