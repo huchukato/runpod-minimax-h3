@@ -10,7 +10,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 ## Deploy
 
 1. **Storage first**: create a [network volume](https://console.runpod.io/user/storage) (≥160GB) in a datacenter with 96GB Pro GPUs — e.g. `US-NE-1`.
-2. Click **Deploy** → endpoint → **Edit** → set **Max workers = 1** + attach your volume. Cold start is heavy (~120GB of models on first boot), so keep one warm worker — Runpod's default of 3 cold workers loses every time. No volume = every job fails on missing models.
+2. Click **Deploy** → endpoint → **Edit** → set **Max workers = 1** + attach your volume. Cold start is heavy (~122GB of models on first boot), so keep one warm worker — Runpod's default of 3 cold workers loses every time. No volume = every job fails on missing models.
 3. Call it via the Runpod API or ForgeHub below — workflows, wildcards, job queue and outputs included; paste your API key and it detects the endpoint by itself.
 
 [![Download ForgeHub](https://raw.githubusercontent.com/huchukato/runpod-minimax-h3/main/media/forgehub-release.jpeg)](https://github.com/huchukato/ForgeHub/releases/latest)
@@ -28,11 +28,12 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 | `MiniMaxH3-Image-Txt2Img.json` | **H3-Image T2I**: text → still (QwenVL enhancer presets, wildcards, native res up to 16MP) |
 | `MiniMaxH3-Image-Edit.json` | **H3-Image Edit**: source image(s) + instruction → edited still |
 | `MiniMaxH3-RelayVSR-Upscale-x2.json` | **Video x2 upscale**: RelayVSR 1-step DiT + Flash VAE — any clip, exact 2x, audio passthrough |
+| `MiniMaxH3-Character-Swap.json` | **Character swap**: source video + ref image → swap the masked person (SAM3 track + h3-relay windows), keeps scene/other people/original audio |
 
 ## Requirements
 
 - **GPU**: 96GB class (`BLACKWELL_96` pool). The 32B text encoder + video DiT + RelayVSR need the headroom.
-- **Network volume**: ≥160GB at `/runpod-volume`. Models auto-download from `models-manifest.txt` (~120GB). Disable with `VOLUME_AUTOPOPULATE=false`.
+- **Network volume**: ≥160GB at `/runpod-volume`. Models auto-download from `models-manifest.txt` (~122GB). Disable with `VOLUME_AUTOPOPULATE=false`.
 - **CUDA**: 13.0+ hosts.
 
 ## Model stack (auto-provisioned)
@@ -43,6 +44,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - VAEs: video fp16 + audio fp32, `taeh3` preview, `relayvsr_flash_vae_x2_fp32`
 - ForgeEnhance: `relayvsr_x2_lightx2v_int8_convrot` (x2 upscale) + `rife_v4.26` (48fps interpolation) + `4xUltrasharp_4xUltrasharpV10`
 - Detailer/aux: `sam3.1_multiplex_fp16`, `pimpmypony_pmpReforged`, `birefnet_v2_dis5k_bf16` (CharSheet cutout)
+- LoRAs: `h3_character_swap_v1.5` (character swap) + `minimax_h3_fl2v_turbo_8step` (FL2V turbo)
 - Enhancer LLM: `qwen35-9b-heretic-forge-Q6_K` GGUF + mmproj (QwenVL enhancer + the NG Director's AI routes)
 
 ## Job input
@@ -69,11 +71,12 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - `seed`, `live_preview` — per-job seed; live preview rides the baked `NGH3Preview` node (disabling bypasses it)
 - **RelayVSR** (`MiniMaxH3-RelayVSR-Upscale-x2.json`): `video` = input clip; output is exactly 2x, audio passthrough, MP4 out (H.264 / H.265 10-bit via the baked save state)
 - **CharSheet** (`MiniMaxH3-CharSheet.json`): `images` = 1 reference; output is the stitched sheet + orbit video. Sampler widgets are patchable via `parameters` as `278:<widget>`
+- **Character Swap** (`MiniMaxH3-Character-Swap.json`): `video` = source performance, `images` = 1 character ref, `prompt` = swap instruction (`<Video 1>`/`<Picture 1>` refs). `parameters` extras: `subject:text` (SAM3 who-to-mask), `prepare:resolution` (480/768), `select:selection`/`select:index`, `expand_mask:expansion_px`, `adapter:strength_model`
 - `"action": "health"` — status + workflow list, no generation
 
 ## Custom nodes baked in
 
-`ComfyUI-ForgePack` (ForgeEnhance / RelayVSR / RIFE) · `ComfyUI-QwenVL-Mod` · `ComfyUI-MiniMaxH3-Director-Enhanced` (NG Director + NGH3Preview) · `ComfyUI-CharSheet` · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-HuggingFace`
+`ComfyUI-ForgePack` (ForgeEnhance / RelayVSR / RIFE) · `ComfyUI-QwenVL-Mod` · `ComfyUI-MiniMaxH3-Director-Enhanced` (NG Director + NGH3Preview) · `ComfyUI-CharSheet` · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-HuggingFace` · `h3-relay` (Character-Swap-Relay windowing)
 
 ## Companion stack
 

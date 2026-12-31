@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.4
+
+- `akatz-ai/h3-relay` nodes baked in — enables the Character-Swap-Relay workflow (SAM3 mask + windowed ref2va passes)
+- Models: `h3_character_swap_v1.5` + `minimax_h3_fl2v_turbo_8step` LoRAs added to the manifest
+
 ## v1.4.3
 
 - `/api/view` prefixed endpoints (unprefixed `/view` is deprecated upstream)

@@ -34,6 +34,7 @@ RUN dl() { \
     dl huchukato ComfyUI-MiniMaxH3-Director-Enhanced main ComfyUI-MiniMaxH3-Director-Enhanced && \
     dl huchukato ComfyUI-CharSheet master ComfyUI-CharSheet && \
     dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
+    dl akatz-ai h3-relay main h3-relay && \
     dl huchukato ComfyUI-HuggingFace main ComfyUI-HuggingFace
 
 
