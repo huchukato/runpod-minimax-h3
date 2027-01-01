@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.7
+
+- Models: `h3_character_swap_v1.5` removed from `models-deprecated.txt` — it was re-added to the manifest for the Character Swap recipe but the GC pass still deleted it on every cold boot
+- Branding: Ko-fi badge aligned to shields.io for-the-badge style
+
 ## v1.4.6
 
 - Models: `minimax_h3_fl2v_turbo_8step` LoRA dropped from the manifest — PRISM checkpoints are already distilled, the turbo pass was redundant (~2 GB saved on boot)
