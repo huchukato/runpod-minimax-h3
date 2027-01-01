@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.6
+
+- Models: `minimax_h3_fl2v_turbo_8step` LoRA dropped from the manifest — PRISM checkpoints are already distilled, the turbo pass was redundant (~2 GB saved on boot)
+
 ## v1.4.5
 
 - `media_put` / `media_delete` ops — chunked media upload to the shared network volume (`/runpod-volume/fh-uploads`, offset-written, 2-day TTL sweep). Works around RunPod's 10MiB job-body cap: large videos no longer need to fit in the request
