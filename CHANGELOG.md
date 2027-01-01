@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.5
+
+- `media_put` / `media_delete` ops — chunked media upload to the shared network volume (`/runpod-volume/fh-uploads`, offset-written, 2-day TTL sweep). Works around RunPod's 10MiB job-body cap: large videos no longer need to fit in the request
+- `vol:<name>` media scheme — `images`/`video`/`audio` job values can reference a file staged via `media_put` instead of base64/https
+
 ## v1.4.4
 
 - `akatz-ai/h3-relay` nodes baked in — enables the Character-Swap-Relay workflow (SAM3 mask + windowed ref2va passes)

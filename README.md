@@ -73,6 +73,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - **CharSheet** (`MiniMaxH3-CharSheet.json`): `images` = 1 reference; output is the stitched sheet + orbit video. Sampler widgets are patchable via `parameters` as `278:<widget>`
 - **Character Swap** (`MiniMaxH3-Character-Swap.json`): `video` = source performance, `images` = 1 character ref, `prompt` = swap instruction (`<Video 1>`/`<Picture 1>` refs). `parameters` extras: `subject:text` (SAM3 who-to-mask), `prepare:resolution` (480/768), `select:selection`/`select:index`, `expand_mask:expansion_px`, `adapter:strength_model`
 - `"action": "health"` — status + workflow list, no generation
+- **Large media** (>~7MB, RunPod's 10MiB job-body cap): stage via `{"op": "media_put", "name": "clip.mp4", "offset": N, "data": "<b64 chunk>"}` (offset-written on the shared volume) then pass `vol:clip.mp4` as the media value; `{"op": "media_delete", "name"}` removes it
 
 ## Custom nodes baked in
 

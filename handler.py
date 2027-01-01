@@ -191,9 +191,48 @@ async def _ensure_comfy():
         raise RuntimeError(f"ComfyUI failed to boot: {_BOOT_ERR} (see /workspace/comfy.log)")
 
 
+VOL_UPLOADS_DIR = Path("/runpod-volume/fh-uploads")
+VOL_UPLOAD_TTL_S = 2 * 86400
+
+
+def _vol_media_path(name: str) -> Path:
+    # Basename only — a job must not write outside fh-uploads.
+    safe = re.sub(r"[^\w.-]+", "-", Path(str(name)).name).strip("-.")
+    if not safe:
+        raise ValueError("media_put: bad name")
+    return VOL_UPLOADS_DIR / safe
+
+
+def _media_put(inputs):
+    name, offset = str(inputs.get("name") or ""), int(inputs.get("offset") or 0)
+    data = base64.b64decode(str(inputs.get("data") or ""))
+    path = _vol_media_path(name)
+    VOL_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    for old in VOL_UPLOADS_DIR.iterdir():
+        try:
+            if now - old.stat().st_mtime > VOL_UPLOAD_TTL_S:
+                old.unlink(missing_ok=True)
+        except OSError:
+            pass
+    mode = "r+b" if offset and path.exists() else "wb"
+    with open(path, mode) as f:
+        f.seek(offset)
+        f.write(data)
+    return {"ok": True, "name": path.name, "size": path.stat().st_size}
+
+
+def _media_delete(inputs):
+    path = _vol_media_path(str(inputs.get("name") or ""))
+    path.unlink(missing_ok=True)
+    return {"ok": True, "name": path.name}
+
+
 def _media_bytes(value):
     if isinstance(value, str):
         value = value.strip().strip("\"“”'")
+        if value.startswith("vol:"):
+            return _vol_media_path(value[4:]).read_bytes()
         if value.startswith("http"):
             return urllib.request.urlopen(value, timeout=120).read()
         return base64.b64decode(value.encode("ascii", "ignore"))
@@ -1305,6 +1344,13 @@ async def handler(job):
     if op == "lora_download":
         await _ensure_comfy()
         return await asyncio.to_thread(_lora_download, inputs)
+    if op == "media_put":
+        # Chunked upload to the shared network volume — RunPod /run caps the
+        # body at 10MiB, so large media arrive in offset-written pieces and the
+        # real job references them as "vol:<name>".
+        return await asyncio.to_thread(_media_put, inputs)
+    if op == "media_delete":
+        return _media_delete(inputs)
     if op == "dm_list":
         return {"diffusion_models": _dm_list()}
     if op == "dm_delete":
